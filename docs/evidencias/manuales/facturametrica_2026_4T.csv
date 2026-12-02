@@ -1,0 +1,25 @@
+﻿Fecha;NIF cliente;Cliente;NIF emisor;Emisor;Cuenta PGC;Descripción cuenta;Categoría;Base imponible;Tipo IVA;Cuota IVA;IVA deducible;Base deducible IRPF;Total;Justificación
+2026-11-28;12345678Z;Carlos Martín Sánchez;A06111222;Restaurante El Puente Romano;629;Otros servicios;Restauración;44,45;10;4,45;4,45;44,45;48,90;Comida de trabajo con un proveedor para cerrar el contrato de suministros
+2026-12-01;12345678Z;Carlos Martín Sánchez;B06123456;Papelería Albarregas S.L.;602;Compras de otros aprovisionamientos;Material de oficina;24,30;21;5,10;5,10;24,30;29,40;
+2026-11-27;12345678Z;Carlos Martín Sánchez;A06987654;Estación de Servicio Vía de la Plata;628;Suministros;Combustible;57,85;21;12,15;6,08;57,85;70,00;
+2026-11-26;12345678Z;Carlos Martín Sánchez;A06111222;Eléctrica Extremeña S.A.;628;Suministros;Suministros;68,60;21;14,41;14,41;68,60;83,01;
+2026-11-20;12345678Z;Carlos Martín Sánchez;A06222333;Autocares Vía de la Plata S.A.;624;Transportes;Transporte;31,82;10;3,18;3,18;31,82;35,00;
+2026-11-17;12345678Z;Carlos Martín Sánchez;B10222333;Hotel Ciudad de Cáceres;629;Otros servicios;Alojamiento;72,73;10;7,27;7,27;72,73;80,00;
+2026-11-13;12345678Z;Carlos Martín Sánchez;B06999000;Imprenta Romana S.L.;627;Publicidad, propaganda y relaciones públicas;Publicidad;120,00;21;25,20;25,20;120,00;145,20;
+2026-10-23;12345678Z;Carlos Martín Sánchez;B06333444;Informática Lusitania S.L.;602;Compras de otros aprovisionamientos;Material de oficina;412,40;21;86,60;86,60;412,40;499,00;
+2026-10-16;12345678Z;Carlos Martín Sánchez;B06444555;Telefonía Vettonia S.L.;628;Suministros;Suministros;33,06;21;6,94;6,94;33,06;40,00;
+2026-10-02;12345678Z;Carlos Martín Sánchez;A06987654;Estación de Servicio Vía de la Plata;628;Suministros;Combustible;61,98;21;13,02;6,51;61,98;75,00;
+2026-11-27;87654321X;Ana Ruiz Pérez;B06123456;Papelería Albarregas S.L.;602;Compras de otros aprovisionamientos;Material de oficina;24,30;21;5,10;5,10;24,30;29,40;
+2026-11-24;87654321X;Ana Ruiz Pérez;A06111222;Eléctrica Extremeña S.A.;628;Suministros;Suministros;68,60;21;14,41;14,41;68,60;83,01;
+2026-11-12;87654321X;Ana Ruiz Pérez;B06999000;Imprenta Romana S.L.;627;Publicidad, propaganda y relaciones públicas;Publicidad;120,00;21;25,20;25,20;120,00;145,20;
+2026-10-21;87654321X;Ana Ruiz Pérez;B06333444;Informática Lusitania S.L.;602;Compras de otros aprovisionamientos;Material de oficina;412,40;21;86,60;86,60;412,40;499,00;
+2026-10-16;87654321X;Ana Ruiz Pérez;B06444555;Telefonía Vettonia S.L.;628;Suministros;Suministros;33,06;21;6,94;6,94;33,06;40,00;
+2026-11-27;45678912S;Pedro Gallardo Núñez;A06987654;Estación de Servicio Vía de la Plata;628;Suministros;Combustible;57,85;21;12,15;6,08;57,85;70,00;
+2026-11-19;45678912S;Pedro Gallardo Núñez;A06222333;Autocares Vía de la Plata S.A.;624;Transportes;Transporte;31,82;10;3,18;3,18;31,82;35,00;
+2026-11-16;45678912S;Pedro Gallardo Núñez;B10222333;Hotel Ciudad de Cáceres;629;Otros servicios;Alojamiento;72,73;10;7,27;7,27;72,73;80,00;
+2026-10-02;45678912S;Pedro Gallardo Núñez;A06987654;Estación de Servicio Vía de la Plata;628;Suministros;Combustible;61,98;21;13,02;6,51;61,98;75,00;
+2026-11-27;23456789D;Lucía Romero Vega;B06123456;Papelería Albarregas S.L.;602;Compras de otros aprovisionamientos;Material de oficina;24,30;21;5,10;5,10;24,30;29,40;
+2026-11-23;23456789D;Lucía Romero Vega;A06111222;Eléctrica Extremeña S.A.;628;Suministros;Suministros;68,60;21;14,41;14,41;68,60;83,01;
+2026-10-20;23456789D;Lucía Romero Vega;B06333444;Informática Lusitania S.L.;602;Compras de otros aprovisionamientos;Material de oficina;412,40;21;86,60;86,60;412,40;499,00;
+2026-11-23;11223344B;Miguel Ángel Cortés;A06987654;Estación de Servicio Vía de la Plata;628;Suministros;Combustible;57,85;21;12,15;6,08;57,85;70,00;
+2026-10-13;11223344B;Miguel Ángel Cortés;B06444555;Telefonía Vettonia S.L.;628;Suministros;Suministros;33,06;21;6,94;6,94;33,06;40,00;
