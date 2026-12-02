@@ -3,8 +3,9 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.db.catalogos import CUENTAS_PGC
 from app.db.session import get_db
-from app.models.entities import Gasto, JustificacionFiscal
+from app.models.entities import ESTADO_POR_SEMAFORO, Gasto, JustificacionFiscal, RevisionGestor
 from app.schemas.comprobante import DatosExtraidosResponse, EvaluacionFiscalResponse
 from app.schemas.gasto import (
     GastoCreate,
@@ -17,6 +18,12 @@ from app.schemas.gasto import (
 from app.services.fiscal import evaluar_gasto
 
 router = APIRouter()
+
+
+def validar_cuenta_pgc(codigo: Optional[str]) -> None:
+    """La cuenta es clave ajena a cuentas_pgc: se rechaza antes de llegar a la base de datos."""
+    if codigo and codigo not in CUENTAS_PGC:
+        raise HTTPException(status_code=400, detail=f"Cuenta PGC desconocida: {codigo}")
 
 
 def mapear_gasto_a_response(gasto: Gasto) -> GastoResponse:
@@ -174,6 +181,7 @@ def actualizar_gasto(
     elif gasto_in.baseImponible is not None or gasto_in.tipoIva is not None:
         gasto.total = round(gasto.base_imponible + gasto.cuota_iva, 2)
 
+    validar_cuenta_pgc(gasto_in.cuentaPgc)
     if gasto_in.categoria is not None:
         gasto.categoria = gasto_in.categoria.value
     if gasto_in.cuentaPgc is not None:
@@ -202,6 +210,7 @@ def actualizar_gasto(
     )
     resultado = evaluar_gasto(datos_eval)
     gasto.estado_semaforo = resultado.semaforo
+    gasto.estado = ESTADO_POR_SEMAFORO[resultado.semaforo]
     gasto.motivo_riesgo = resultado.motivoRiesgo
     if not gasto_in.cuentaPgc:
         gasto.cuenta_pgc = resultado.cuentaPgc
@@ -236,6 +245,9 @@ def justificar_gasto(
         )
         db.add(nueva_just)
 
+    if gasto.estado_semaforo == "amarillo":
+        gasto.estado = "AMARILLO_JUSTIFICADO"
+
     db.commit()
     db.refresh(gasto)
     return mapear_gasto_a_response(gasto)
@@ -252,12 +264,23 @@ def revisar_gasto(
     if not gasto:
         raise HTTPException(status_code=404, detail="Gasto no encontrado")
 
+    validar_cuenta_pgc(rev_in.cuentaPgcRectificada)
+
     if rev_in.decision == "aprobado":
         gasto.estado_semaforo = "verde"
+        gasto.estado = "APROBADO_GESTOR"
         gasto.motivo_riesgo = None
     elif rev_in.decision == "rechazado":
         gasto.estado_semaforo = "rojo"
+        gasto.estado = "ROJO_NO_DEDUCIBLE"
         gasto.motivo_riesgo = rev_in.comentario or "Rechazado por el asesor contable"
+
+    if rev_in.decision in ("aprobado", "rechazado"):
+        db.add(RevisionGestor(
+            gasto_id=gasto.id,
+            decision=rev_in.decision.upper(),
+            comentario=rev_in.comentario,
+        ))
 
     if rev_in.cuentaPgcRectificada:
         gasto.cuenta_pgc = rev_in.cuentaPgcRectificada
