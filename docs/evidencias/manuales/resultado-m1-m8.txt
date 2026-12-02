@@ -1,0 +1,12 @@
+Repositorio chocarro/factura-metrica, código del commit c8f8f7c, ejecutado el 02/12/2026
+Recorrido automatizado con Playwright en Chrome sobre la app web (expo start --web), con los datos de prueba.
+En M6 además se rechazó antes otro gasto y se comprobó que no aparece en el CSV.
+
+M1  OK  pestañas Inicio, Gastos, Capturar, Informes, Perfil
+M2  OK  revisión con emisor «Eléctrica Extremeña S.A.» y base 74,38
+M3  OK  total 48,90 €, amarillo por fin de semana
+M4  OK  estado justificado
+M5  OK  gasto de 48,90 € aprobado
+M6  OK  Exportar 24 asientos: facturametrica_2026_4T.csv con columna «Cuenta PGC», incluye el gasto aprobado
+M7  OK  la gestora de Emérita no ve a los clientes de Albarregas
+M8  OK  no entra: «Tu cuenta está pausada. Contacta con tu asesoría para reactivarla.»
