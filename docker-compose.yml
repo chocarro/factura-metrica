@@ -9,7 +9,7 @@ services:
       - "8000:8000"
     environment:
       - PROJECT_NAME=FacturaMétrica API
-      - DATABASE_URL=postgresql://factura_user:factura_pass@db:5432/facturametrica
+      - DATABASE_URL=postgresql+psycopg2://factura_user:factura_pass@db:5432/facturametrica
     depends_on:
       db:
         condition: service_healthy
