@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.db.base import Base
+from app.db.catalogos import cargar_catalogos
 from app.db.session import engine, SessionLocal
-from app.models.entities import Asesoria, ClienteAutonomo, Gasto, JustificacionFiscal, Usuario
+from app.models.entities import Asesoria, ClienteAutonomo, Gasto, JustificacionFiscal, RevisionGestor, Usuario
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -14,6 +15,8 @@ logger = logging.getLogger(__name__)
 def poblar_datos_prueba(db: Session):
     """Puebla la base de datos con los datos oficiales de prueba para el tribunal."""
     logger.info("Inicializando datos de prueba en la base de datos...")
+
+    cargar_catalogos(db)
 
     # 1. Asesorías
     asesoria_albarregas = db.query(Asesoria).filter(Asesoria.cif == "B06123456").first()
@@ -105,6 +108,7 @@ def poblar_datos_prueba(db: Session):
                 actividad_iae=actividad,
                 telefono=tel,
                 domicilio_fiscal="Calle Trajano 14, 06800 Mérida, Badajoz",
+                gestor_id="usr-gestora-laura",
             )
             db.add(cli)
 
@@ -129,7 +133,7 @@ def poblar_datos_prueba(db: Session):
                 cuota_iva=9.56,
                 total=55.06,
                 categoria="material_oficina",
-                cuenta_pgc="629",
+                cuenta_pgc="602",
                 tipo_documento="factura_pdf",
                 estado_semaforo="verde",
             ),
@@ -150,6 +154,7 @@ def poblar_datos_prueba(db: Session):
                 cuenta_pgc="629",
                 tipo_documento="ticket",
                 estado_semaforo="amarillo",
+                estado="AMARILLO_JUSTIFICADO",
                 motivo_riesgo="Gasto en horario nocturno / fin de semana o exceso de manutención diaria",
             ),
             # Gasto Amarillo: Combustible
@@ -166,7 +171,7 @@ def poblar_datos_prueba(db: Session):
                 cuota_iva=12.60,
                 total=72.60,
                 categoria="combustible",
-                cuenta_pgc="629",
+                cuenta_pgc="628",
                 tipo_documento="ticket",
                 estado_semaforo="amarillo",
                 motivo_riesgo="El combustible requiere afectación demostrable a la actividad (deducción estándar 50%)",
@@ -185,7 +190,7 @@ def poblar_datos_prueba(db: Session):
                 cuota_iva=0.00,
                 total=100.00,
                 categoria="multas",
-                cuenta_pgc="629",
+                cuenta_pgc="678",
                 tipo_documento="ticket",
                 estado_semaforo="rojo",
                 motivo_riesgo="Las multas y sanciones administrativas no son deducibles según el art. 15 de la LIS",
@@ -203,6 +208,15 @@ def poblar_datos_prueba(db: Session):
             nif_cliente_reunion="B06999888",
         )
         db.add(just)
+
+        # Revisión del gestor: rechazo de la multa
+        db.add(RevisionGestor(
+            id="rev-carlos-01",
+            gasto_id="gst-carlos-04",
+            gestor_id="usr-gestora-laura",
+            decision="RECHAZADO",
+            comentario="Las multas no son gasto deducible",
+        ))
         db.commit()
 
     logger.info("Datos de prueba inicializados satisfactoriamente.")

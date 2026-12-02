@@ -62,6 +62,8 @@ Guía completa para la configuración del entorno de desarrollo, ejecución loca
    python -m app.db.seed
    ```
 
+   Si ya tenías `factura_metrica.db` de una versión anterior, bórrala antes: el esquema ha cambiado (ver `database/README.md`).
+
 4. Inicia el servidor de API con recarga automática:
    ```bash
    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
@@ -84,7 +86,7 @@ Para desplegar simultáneamente el backend FastAPI y el motor PostgreSQL:
 
 1. Desde la raíz del repositorio, ejecuta:
    ```bash
-   docker-compose up -d --build
+   docker compose up -d --build
    ```
 
 2. Servicios levantados:
@@ -93,7 +95,7 @@ Para desplegar simultáneamente el backend FastAPI y el motor PostgreSQL:
 
 3. Para detener los servicios:
    ```bash
-   docker-compose down
+   docker compose down
    ```
 
 ---

@@ -1,34 +1,80 @@
+"""Modelo relacional de FacturaMétrica (ver database/README.md y el diagrama relacional)."""
 import uuid
 from datetime import datetime, timezone
+
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
-    Float,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     Text,
 )
 from sqlalchemy.orm import relationship
+
 from app.db.base import Base
+
+ROLES = ("ADMIN", "ASESOR", "AUTONOMO")
+PLANES = ("basico", "profesional")
+SEMAFOROS = ("verde", "amarillo", "rojo")
+TIPOS_DOCUMENTO = ("ticket", "factura_pdf", "factura_imagen")
+ESTADOS_GASTO = (
+    "VERDE_DEDUCIBLE",
+    "AMARILLO_PENDIENTE_JUSTIFICACION",
+    "AMARILLO_JUSTIFICADO",
+    "ROJO_NO_DEDUCIBLE",
+    "APROBADO_GESTOR",
+    "EXPORTADO_CONTABILIZADO",
+)
+DECISIONES = ("APROBADO", "RECHAZADO")
+FORMATOS_EXPORTACION = ("CSV", "JSON", "A3", "SAGE")
+
+ESTADO_POR_SEMAFORO = {
+    "verde": "VERDE_DEDUCIBLE",
+    "amarillo": "AMARILLO_PENDIENTE_JUSTIFICACION",
+    "rojo": "ROJO_NO_DEDUCIBLE",
+}
 
 
 def generar_uuid():
     return str(uuid.uuid4())
 
 
+def ahora():
+    return datetime.now(timezone.utc)
+
+
+def en_lista(columna: str, valores: tuple, nombre: str) -> CheckConstraint:
+    """Restricción CHECK portable (PostgreSQL y SQLite) en lugar de un tipo ENUM."""
+    lista = ", ".join(f"'{v}'" for v in valores)
+    return CheckConstraint(f"{columna} IN ({lista})", name=nombre)
+
+
+def importe(precision: int = 12):
+    return Numeric(precision, 2, asdecimal=False)
+
+
+def estado_inicial(context) -> str:
+    semaforo = context.get_current_parameters().get("estado_semaforo") or "verde"
+    return ESTADO_POR_SEMAFORO[semaforo]
+
+
 class Asesoria(Base):
     __tablename__ = "asesorias"
+    __table_args__ = (en_lista("plan_suscripcion", PLANES, "ck_asesorias_plan"),)
 
     id = Column(String(36), primary_key=True, default=generar_uuid)
-    cif = Column(String(20), unique=True, nullable=False, index=True)
+    cif = Column(String(9), unique=True, nullable=False, index=True)
     razon_social = Column(String(150), nullable=False)
     email_contacto = Column(String(120), nullable=False)
     telefono = Column(String(20), nullable=True)
-    codigo_invitacion = Column(String(20), unique=True, nullable=False)
-    activo = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    codigo_invitacion = Column(String(12), unique=True, nullable=False)
+    plan_suscripcion = Column(String(20), nullable=False, default="basico")
+    activo = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), default=ahora)
 
     usuarios = relationship("Usuario", back_populates="asesoria", cascade="all, delete-orphan")
     gastos = relationship("Gasto", back_populates="asesoria")
@@ -37,19 +83,26 @@ class Asesoria(Base):
 
 class Usuario(Base):
     __tablename__ = "usuarios"
+    __table_args__ = (en_lista("rol", ROLES, "ck_usuarios_rol"),)
 
     id = Column(String(36), primary_key=True, default=generar_uuid)
-    asesoria_id = Column(String(36), ForeignKey("asesorias.id"), nullable=False)
+    asesoria_id = Column(String(36), ForeignKey("asesorias.id"), nullable=False, index=True)
     email = Column(String(120), unique=True, nullable=False, index=True)
-    password_hash = Column(String(255), nullable=False)
-    rol = Column(String(20), nullable=False, default="AUTONOMO")  # ADMIN, ASESOR, AUTONOMO
+    password_hash = Column(String(60), nullable=False)  # bcrypt
+    rol = Column(String(20), nullable=False, default="AUTONOMO")
     nombre = Column(String(80), nullable=False)
     apellidos = Column(String(120), nullable=True)
-    activo = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    activo = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), default=ahora)
 
     asesoria = relationship("Asesoria", back_populates="usuarios")
-    perfil_autonomo = relationship("ClienteAutonomo", back_populates="usuario", uselist=False, cascade="all, delete-orphan")
+    perfil_autonomo = relationship(
+        "ClienteAutonomo",
+        back_populates="usuario",
+        uselist=False,
+        cascade="all, delete-orphan",
+        foreign_keys="ClienteAutonomo.usuario_id",
+    )
 
 
 class ClienteAutonomo(Base):
@@ -57,49 +110,92 @@ class ClienteAutonomo(Base):
 
     id = Column(String(36), primary_key=True, default=generar_uuid)
     usuario_id = Column(String(36), ForeignKey("usuarios.id"), unique=True, nullable=False)
-    asesoria_id = Column(String(36), ForeignKey("asesorias.id"), nullable=False)
-    nif = Column(String(20), unique=True, nullable=False, index=True)
+    asesoria_id = Column(String(36), ForeignKey("asesorias.id"), nullable=False, index=True)
+    gestor_id = Column(String(36), ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+    nif = Column(String(9), unique=True, nullable=False, index=True)
     nombre_fiscal = Column(String(150), nullable=False)
-    actividad_iae = Column(String(150), nullable=True)
+    actividad_iae = Column(String(120), nullable=True)
     telefono = Column(String(20), nullable=True)
     domicilio_fiscal = Column(String(200), nullable=True)
-    fecha_alta = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    recordatorios = Column(Boolean, nullable=False, default=True)
+    fecha_alta = Column(DateTime(timezone=True), default=ahora)
 
-    usuario = relationship("Usuario", back_populates="perfil_autonomo")
+    usuario = relationship("Usuario", back_populates="perfil_autonomo", foreign_keys=[usuario_id])
+    gestor = relationship("Usuario", foreign_keys=[gestor_id])
     gastos = relationship("Gasto", back_populates="cliente", cascade="all, delete-orphan")
+
+
+class CuentaPgc(Base):
+    __tablename__ = "cuentas_pgc"
+
+    id = Column(String(36), primary_key=True, default=generar_uuid)
+    codigo = Column(String(10), unique=True, nullable=False)
+    descripcion = Column(String(150), nullable=False)
+    tipo_cuenta = Column(String(30), nullable=False, default="gasto")
+    cuenta_asociada_iva = Column(String(10), nullable=True)
+
+
+class CategoriaGasto(Base):
+    __tablename__ = "categorias_gasto"
+
+    id = Column(String(36), primary_key=True, default=generar_uuid)
+    cuenta_pgc_defecto_id = Column(String(36), ForeignKey("cuentas_pgc.id"), nullable=False)
+    nombre = Column(String(60), unique=True, nullable=False)
+    descripcion = Column(Text, nullable=True)
+    requiere_justificacion_finde = Column(Boolean, nullable=False, default=True)
+    es_manutencion = Column(Boolean, nullable=False, default=False)
+    no_afecto = Column(Boolean, nullable=False, default=False)
+    deducible_irpf_pct = Column(Numeric(5, 2, asdecimal=False), nullable=False, default=100)
+    deducible_iva_pct = Column(Numeric(5, 2, asdecimal=False), nullable=False, default=100)
+
+    cuenta_pgc_defecto = relationship("CuentaPgc")
 
 
 class Gasto(Base):
     __tablename__ = "gastos"
+    __table_args__ = (
+        en_lista("tipo_documento", TIPOS_DOCUMENTO, "ck_gastos_tipo_documento"),
+        en_lista("estado_semaforo", SEMAFOROS, "ck_gastos_semaforo"),
+        en_lista("estado", ESTADOS_GASTO, "ck_gastos_estado"),
+    )
 
     id = Column(String(36), primary_key=True, default=generar_uuid)
     cliente_id = Column(String(36), ForeignKey("clientes_autonomos.id"), nullable=False, index=True)
     asesoria_id = Column(String(36), ForeignKey("asesorias.id"), nullable=False, index=True)
-    
-    fecha_emision = Column(DateTime, nullable=False)
-    nif_emisor = Column(String(20), nullable=True)
-    razon_social_emisor = Column(String(150), nullable=False)
-    nif_receptor = Column(String(20), nullable=True)
-    
-    base_imponible = Column(Float, nullable=False)
-    tipo_iva = Column(Integer, nullable=False, default=21)
-    cuota_iva = Column(Float, nullable=False)
-    total = Column(Float, nullable=False)
-    
-    categoria = Column(String(50), nullable=False)
-    cuenta_pgc = Column(String(20), nullable=False, default="629")
+    # Los atributos conservan el nombre que usa la API; la columna es la clave ajena.
+    categoria = Column("categoria_id", String(36), ForeignKey("categorias_gasto.id"), nullable=False)
+    cuenta_pgc = Column(
+        "cuenta_pgc_id", String(36), ForeignKey("cuentas_pgc.id"), nullable=False, default="629"
+    )
+    exportacion_id = Column(
+        String(36), ForeignKey("exportaciones_contables.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
     tipo_documento = Column(String(30), nullable=False, default="ticket")
-    
-    estado_semaforo = Column(String(20), nullable=False, default="verde")  # verde, amarillo, rojo
+    fecha_emision = Column(DateTime(timezone=True), nullable=False)  # incluye la hora
+    nif_emisor = Column(String(9), nullable=True)
+    razon_social_emisor = Column(String(150), nullable=False)
+    nif_receptor = Column(String(9), nullable=True)
+
+    base_imponible = Column(importe(), nullable=False)
+    tipo_iva = Column(Integer, nullable=False, default=21)
+    cuota_iva = Column(importe(), nullable=False)
+    total = Column(importe(), nullable=False)
+
+    estado_semaforo = Column(String(20), nullable=False, default="verde")
+    estado = Column(String(40), nullable=False, default=estado_inicial)
     motivo_riesgo = Column(Text, nullable=True)
-    
-    url_documento = Column(String(255), nullable=True)
+
+    url_documento = Column(Text, nullable=True)
     hash_sha256 = Column(String(64), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    enviado_en = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=ahora)
 
     asesoria = relationship("Asesoria", back_populates="gastos")
     cliente = relationship("ClienteAutonomo", back_populates="gastos")
+    exportacion = relationship("ExportacionContable", back_populates="gastos")
     justificacion = relationship("JustificacionFiscal", back_populates="gasto", uselist=False, cascade="all, delete-orphan")
+    revisiones = relationship("RevisionGestor", back_populates="gasto", cascade="all, delete-orphan")
 
 
 class JustificacionFiscal(Base):
@@ -107,24 +203,49 @@ class JustificacionFiscal(Base):
 
     id = Column(String(36), primary_key=True, default=generar_uuid)
     gasto_id = Column(String(36), ForeignKey("gastos.id"), unique=True, nullable=False)
+    pregunta_asesor = Column(Text, nullable=True)
     motivo_profesional = Column(Text, nullable=False)
-    nif_cliente_reunion = Column(String(20), nullable=True)
     nombre_cliente_reunion = Column(String(150), nullable=True)
-    fecha_registro = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    nif_cliente_reunion = Column(String(9), nullable=True)
+    fecha_registro = Column(DateTime(timezone=True), default=ahora)
 
     gasto = relationship("Gasto", back_populates="justificacion")
 
 
-class ExportacionContable(Base):
-    __tablename__ = "exportaciones_contables"
+class RevisionGestor(Base):
+    __tablename__ = "revisiones_gestor"
+    __table_args__ = (en_lista("decision", DECISIONES, "ck_revisiones_decision"),)
 
     id = Column(String(36), primary_key=True, default=generar_uuid)
-    asesoria_id = Column(String(36), ForeignKey("asesorias.id"), nullable=False)
-    trimestre = Column(Integer, nullable=False)  # 1, 2, 3, 4
+    gasto_id = Column(String(36), ForeignKey("gastos.id"), nullable=False, index=True)
+    # Admite NULL mientras el endpoint de revisión no exija iniciar sesión.
+    gestor_id = Column(String(36), ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+    decision = Column(String(20), nullable=False)
+    comentario = Column(Text, nullable=True)
+    fecha = Column(DateTime(timezone=True), default=ahora)
+
+    gasto = relationship("Gasto", back_populates="revisiones")
+    gestor = relationship("Usuario")
+
+
+class ExportacionContable(Base):
+    __tablename__ = "exportaciones_contables"
+    __table_args__ = (
+        CheckConstraint("trimestre BETWEEN 1 AND 4", name="ck_exportaciones_trimestre"),
+        en_lista("formato", FORMATOS_EXPORTACION, "ck_exportaciones_formato"),
+    )
+
+    id = Column(String(36), primary_key=True, default=generar_uuid)
+    asesoria_id = Column(String(36), ForeignKey("asesorias.id"), nullable=False, index=True)
+    gestor_id = Column(String(36), ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+    cliente_id = Column(String(36), ForeignKey("clientes_autonomos.id", ondelete="SET NULL"), nullable=True)
+    trimestre = Column(Integer, nullable=False)
     anio = Column(Integer, nullable=False)
-    formato = Column(String(20), nullable=False, default="CSV")  # CSV, JSON, A3, SAGE
+    formato = Column(String(20), nullable=False, default="CSV")
     num_asientos = Column(Integer, nullable=False, default=0)
-    total_importe = Column(Float, nullable=False, default=0.0)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    total_importe = Column(importe(14), nullable=False, default=0.0)
+    url_descarga = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=ahora)
 
     asesoria = relationship("Asesoria", back_populates="exportaciones")
+    gastos = relationship("Gasto", back_populates="exportacion")

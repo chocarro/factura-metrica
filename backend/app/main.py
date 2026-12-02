@@ -4,10 +4,13 @@ from app.core.config import settings
 from app.api.v1.endpoints import asesorias, auth, clientes, exportaciones, gastos, ocr
 from app.db.base import Base
 from app.db.session import engine, SessionLocal
+from app.db.catalogos import cargar_catalogos
 import app.models  # noqa: F401
 
 # Inicializar tablas de la base de datos
 Base.metadata.create_all(bind=engine)
+with SessionLocal() as sesion_inicial:
+    cargar_catalogos(sesion_inicial)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

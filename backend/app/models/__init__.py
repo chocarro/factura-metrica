@@ -5,6 +5,9 @@ from app.models.entities import (
     Gasto,
     JustificacionFiscal,
     ExportacionContable,
+    CuentaPgc,
+    CategoriaGasto,
+    RevisionGestor,
 )
 
 __all__ = [
@@ -14,4 +17,7 @@ __all__ = [
     "Gasto",
     "JustificacionFiscal",
     "ExportacionContable",
+    "CuentaPgc",
+    "CategoriaGasto",
+    "RevisionGestor",
 ]

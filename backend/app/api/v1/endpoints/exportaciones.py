@@ -59,6 +59,7 @@ def crear_exportacion(
     # Persistir en la base de datos el registro del lote
     nueva_exp = ExportacionContable(
         asesoria_id=exp_in.asesoriaId,
+        cliente_id=exp_in.clienteId,
         trimestre=exp_in.trimestre,
         anio=exp_in.anio,
         formato=exp_in.formato.value,
@@ -66,6 +67,10 @@ def crear_exportacion(
         total_importe=round(total_importe, 2),
     )
     db.add(nueva_exp)
+    db.flush()
+    for gasto in gastos:
+        gasto.exportacion_id = nueva_exp.id
+        gasto.estado = "EXPORTADO_CONTABILIZADO"
     db.commit()
     db.refresh(nueva_exp)
 
@@ -158,12 +163,15 @@ def descargar_archivo_exportacion(
         raise HTTPException(status_code=404, detail="Lote de exportación no encontrado")
 
     meses = MESES_TRIMESTRE.get(lote.trimestre, [])
-    gastos = db.query(Gasto).filter(
+    query = db.query(Gasto).filter(
         Gasto.asesoria_id == lote.asesoria_id,
         extract("year", Gasto.fecha_emision) == lote.anio,
         extract("month", Gasto.fecha_emision).in_(meses),
         Gasto.estado_semaforo != "rojo",
-    ).order_by(Gasto.fecha_emision.asc()).all()
+    )
+    if lote.cliente_id:
+        query = query.filter(Gasto.cliente_id == lote.cliente_id)
+    gastos = query.order_by(Gasto.fecha_emision.asc()).all()
 
     asientos = convertir_gastos_a_asientos(gastos)
     nombre_archivo = f"asientos_{lote.anio}_{lote.trimestre}T.{lote.formato.lower()}"
