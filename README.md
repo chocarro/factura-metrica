@@ -1,61 +1,75 @@
 # FacturaMétrica 📊🧾
 
-**Sistema B2B2C de Digitalización, Extracción OCR y Filtro Fiscal Preventivo de Gastos para Asesorías y Autónomos.**
+**Digitalización de gastos y filtro fiscal preventivo para autónomos y sus asesorías.**
 
-Proyecto de Fin de Ciclo (C.F.G.S. Desarrollo de Aplicaciones Multiplataforma - DAM) en el **I.E.S. Albarregas (Mérida, Badajoz)**.  
+Proyecto Intermodular · 2º de Desarrollo de Aplicaciones Multiplataforma (DAM) · I.E.S. Albarregas (Mérida).
+
 **Autores:** Lucía Garrido Chocarro y Hugo Pérez Muñoz.
 
----
+## Estado actual (1ª evaluación)
 
-## 📌 Metodología de Ramas Git (Para el equipo)
+| Parte | Estado |
+|---|---|
+| App Expo (autónomo y gestor) | Funciona sola, con datos de prueba guardados en el dispositivo |
+| API FastAPI | Autenticación, gastos, clientes, OCR y exportación |
+| Base de datos | 9 tablas, scripts SQL y datos de prueba |
+| Conexión app ↔ API | **Pendiente.** Solo el OCR puede usar la API (opcional); sin configurarla, el OCR es simulado |
 
-Para organizar el desarrollo de forma profesional y segura:
+## Estructura del repositorio
 
-* 🚀 **`main` (Producción / Tribunal):** Rama estable y protegida. Solo contiene código compilado, probado y listo para evaluación.
-* 🛠️ **`develop` (Desarrollo Central):** Rama de integración continua. Todos los desarrollos diarios se fusionan aquí mediante ramas `feature/<nombre>`.
-* 🌿 **`feature/<funcionalidad>`:** Ramas temporales de trabajo creadas a partir de `develop`.
+```
+factura-metrica/    App React Native + Expo + TypeScript (Android, iOS y web)
+backend/            API FastAPI + SQLAlchemy y sus pruebas
+database/           Esquema SQL y datos de prueba
+documentacion/      Diagramas: entidad-relación, relacional, clases y flujo
+TAREAS/             Manuales, memoria y material de investigación
+Post redes/         Material de difusión
+docker-compose.yml  API + PostgreSQL 15
+```
 
-> Consulta la [Guía de Contribución](CONTRIBUTING.md) para el detalle de comandos y convenciones.
+## Documentación
 
----
+- [Manual de usuario](./TAREAS/MANUAL_USUARIO.md)
+- [Manual de instalación](./TAREAS/MANUAL_INSTALACION.md)
+- [Manual del programador](./TAREAS/MANUAL_PROGRAMADOR.md)
+- [Base de datos](./database/README.md)
+- [Diagramas](./documentacion/diagramas)
+- [Investigación inicial](./TAREAS/investigacion)
+- [Guía de contribución](./CONTRIBUTING.md)
 
-## 📂 Estructura del Repositorio
+## Arrancar
 
-* **[`factura-metrica/`](./factura-metrica):** Aplicación multiplataforma en **React Native + Expo SDK 57 + TypeScript + Expo Router** (iOS, Android y Web).
-* **[`backend/`](./backend):** API REST en **FastAPI (Python)** con motor de extracción OCR, reglas fiscales LIRPF y modelos relacionales en **SQLAlchemy**.
-* **[`TAREAS/`](./TAREAS):** Documentación oficial del proyecto:
-  * Memoria técnica: `Plantila para proyectos EIS Albarregas.docx`.
-  * [Manual de Usuario](./TAREAS/MANUAL_USUARIO.md).
-  * [Manual del Programador](./TAREAS/MANUAL_PROGRAMADOR.md).
-  * [Manual de Instalación](./TAREAS/MANUAL_INSTALACION.md).
-  * Mapas de empatía (*Design Thinking*).
-* **[`Post redes/`](./Post%20redes):** Material de marketing y difusión (10 creatividades gráficas y plantilla web responsive).
-* **[`docker-compose.yml`](./docker-compose.yml):** Despliegue contenerizado del backend FastAPI y base de datos PostgreSQL 15.
+App:
 
----
-
-## 🚀 Puesta en Marcha Rápida
-
-### 1. App Móvil / Web (Frontend)
 ```bash
 cd factura-metrica
 npm install
-npm start
+npm start        # pulsa w para abrir en el navegador, o escanea el QR con Expo Go
 ```
-* Pulsa `w` para abrir en el navegador.
-* Escanea el QR con **Expo Go** para abrir en tu smartphone.
-* Tests: `npm test` (69 pruebas Jest).
 
-### 2. API Backend (FastAPI)
+API (documentación en <http://localhost:8000/docs>):
+
 ```bash
 cd backend
 pip install -r requirements.txt
+python -m app.db.seed                        # crea las tablas y los datos de prueba
 uvicorn app.main:app --reload --port 8000
 ```
-* Documentación Swagger: [http://localhost:8000/docs](http://localhost:8000/docs)
-* Tests: `python -m pytest`
 
-### 3. Despliegue con Docker
+API y PostgreSQL con Docker:
+
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
+
+## Probar
+
+```bash
+cd factura-metrica && npm test && npm run typecheck && npm run lint
+cd backend && python -m pytest
+```
+
+## Ramas
+
+`main` es la versión estable, `develop` la de trabajo y `feature/<nombre>` cada funcionalidad.
+Detalle en la [guía de contribución](./CONTRIBUTING.md).
