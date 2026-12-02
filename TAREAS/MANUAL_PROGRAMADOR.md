@@ -27,7 +27,8 @@ FacturaMétrica está construida bajo una **Arquitectura en Capas Desacopladas (
 ┌───────────────────────────▼────────────────────────────┐
 │             Base de Datos (PostgreSQL / SQLite)        │
 │  - Asesorias, Usuarios, ClientesAutonomos, Gastos      │
-│  - JustificacionesFiscales, ExportacionesContables     │
+│  - CuentasPGC, CategoriasGasto, Justificaciones        │
+│  - RevisionesGestor, ExportacionesContables            │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -63,10 +64,12 @@ FacturaMétrica está construida bajo una **Arquitectura en Capas Desacopladas (
   * `security.py`: Seguridad de contraseñas con bcrypt (RNF-05) y generación/validación de tokens JWT.
 * `app/db/`:
   * `base.py`: Clase base declarativa de SQLAlchemy.
+  * `catalogos.py`: Cuentas del PGC y categorías de gasto que se cargan al arrancar.
+  * `exportar_sql.py`: Genera los scripts de `database/`.
   * `session.py`: Fábrica de conexiones y generador de sesiones (`get_db`).
   * `seed.py`: Poblamiento inicial de la base de datos con el entorno oficial de pruebas para el tribunal.
-* `app/models/entities.py`: Modelos ORM correspondientes a la Tabla 10 de la memoria:
-  * `Asesoria`, `Usuario`, `ClienteAutonomo`, `Gasto`, `JustificacionFiscal`, `ExportacionContable`.
+* `app/models/entities.py`: Modelos ORM de las nueve tablas del diagrama relacional (ver `database/README.md`):
+  * `Asesoria`, `Usuario`, `ClienteAutonomo`, `CuentaPgc`, `CategoriaGasto`, `Gasto`, `JustificacionFiscal`, `RevisionGestor`, `ExportacionContable`.
 * `app/schemas/`:
   * `auth.py`: Modelos de autenticación (`LoginRequest`, `TokenResponse`, `RegistroRequest`, `UsuarioResponse`, `AsesoriaResponse`).
   * `comprobante.py`: Extracción y evaluación preventiva (`DatosExtraidosResponse`, `EvaluacionFiscalResponse`).
@@ -81,8 +84,8 @@ FacturaMétrica está construida bajo una **Arquitectura en Capas Desacopladas (
   * `auth.py`: `POST /api/v1/auth/login`, `POST /api/v1/auth/registro`, `GET /api/v1/auth/me`.
   * `asesorias.py`: `GET /api/v1/asesorias`, `GET /api/v1/asesorias/verificar-codigo/{codigo}`.
   * `ocr.py`: `POST /api/v1/comprobantes/ocr` para recepción multipart de imágenes y PDFs.
-  * `gastos.py`: `POST /api/v1/gastos/evaluar`, `GET /api/v1/gastos`, `POST /api/v1/gastos`, `GET /api/v1/gastos/{id}`, `POST /api/v1/gastos/{id}/justificar`, `POST /api/v1/gastos/{id}/revisar`, `DELETE /api/v1/gastos/{id}`.
-  * `clientes.py`: `GET /api/v1/clientes`, `POST /api/v1/clientes`.
+  * `gastos.py`: `POST /api/v1/gastos/evaluar`, `GET /api/v1/gastos`, `POST /api/v1/gastos`, `GET /api/v1/gastos/{id}`, `PUT /api/v1/gastos/{id}`, `POST /api/v1/gastos/{id}/justificar`, `POST /api/v1/gastos/{id}/revisar`, `DELETE /api/v1/gastos/{id}`.
+  * `clientes.py`: `GET /api/v1/clientes`, `POST /api/v1/clientes`, `GET|PUT|DELETE /api/v1/clientes/{id}`.
   * `exportaciones.py`: `POST /api/v1/exportaciones`, `GET /api/v1/exportaciones`, `GET /api/v1/exportaciones/{id}`, `GET /api/v1/exportaciones/{id}/descargar`.
 
 ---
@@ -100,5 +103,6 @@ FacturaMétrica está construida bajo una **Arquitectura en Capas Desacopladas (
   * `test_auth.py`: Inicio de sesión, validación de códigos de invitación y registro de clientes.
   * `test_exportaciones.py`: Generación de ficheros CSV normalizados, JSON y descarga directa.
   * `test_gastos_crud.py`: Ciclo de vida completo del comprobante (alta, revisión del gestor, borrado).
-  * `test_models.py`: Integridad referencial y cascada de borrado en SQLite en memoria.
-  * *Resultado:* **16 tests de integración aprobados (100%)**.
+  * `test_esquema.py`: Tablas, claves ajenas y script SQL al día.
+  * `test_models.py`: Creación del modelo relacional en SQLite en memoria.
+  * *Resultado:* **21 pruebas aprobadas (100%)**.

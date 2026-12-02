@@ -65,7 +65,7 @@ npm start
 
 Escanea el QR con **Expo Go** o pulsa `w` para abrirla en el navegador.
 
-Mientras no exista el backend FastAPI, el OCR devuelve comprobantes de ejemplo. Para usar el backend real, crea `.env.local` con `EXPO_PUBLIC_API_URL=http://<ip>:8000`; la app enviará el archivo a `POST /api/v1/comprobantes/ocr`.
+La app todavía no está conectada a la API: guarda los datos en el dispositivo y el OCR devuelve comprobantes de ejemplo. Para usar solo el OCR de la API (`backend/`), crea `.env.local` con `EXPO_PUBLIC_API_URL=http://<ip>:8000`; la app enviará el archivo a `POST /api/v1/comprobantes/ocr`.
 
 ## Pruebas
 
