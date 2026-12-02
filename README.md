@@ -63,6 +63,13 @@ API y PostgreSQL con Docker:
 docker compose up -d --build
 ```
 
+La base de datos de Docker empieza vacía. Para poder iniciar sesión, carga los datos de prueba una vez
+(también desde el botón *Try it out* de <http://localhost:8000/docs>):
+
+```bash
+curl -X POST http://localhost:8000/api/v1/demo/poblar
+```
+
 ## Probar
 
 ```bash
