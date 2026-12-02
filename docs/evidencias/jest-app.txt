@@ -1,0 +1,97 @@
+Repositorio Hugo23-4/factura-metrica, commit a90d1c4, ejecutado el 30/11/2026
+cd factura-metrica && npx jest --verbose
+
+PASS src/__tests__/auth.test.ts (5.613 s)
+  Cifrado de contraseñas con bcrypt
+    √ no guarda la contraseña en claro y valida la correcta (144 ms)
+    √ genera una sal distinta en cada cifrado (83 ms)
+  Validación de los datos de usuario
+    √ acepta un alta de autónomo correcta (3 ms)
+    √ detecta un nombre incorrecto (1 ms)
+    √ detecta un email incorrecto (1 ms)
+    √ detecta un nif incorrecto
+    √ detecta un contrasena incorrecto
+    √ en la edición la contraseña vacía no es obligatoria (1 ms)
+    √ impide registrar dos cuentas con el mismo correo, sin distinguir mayúsculas (1 ms)
+
+PASS src/__tests__/utilidades.test.ts (5.35 s)
+  Validación de NIF
+    √ acepta 12345678Z (25 ms)
+    √ acepta 87654321X (1 ms)
+    √ acepta 12345678z (1 ms)
+    √ acepta 12345678-Z (1 ms)
+    √ acepta X1234567L (1 ms)
+    √ acepta B06123456
+    √ acepta P0608300J (1 ms)
+    √ rechaza 12345678A
+    √ rechaza 1234
+    √ rechaza X1234567A
+    √ rechaza I06123456 (1 ms)
+    √ rechaza 
+    √ rechaza ABCDEFGHI
+  Festivos nacionales
+    √ calcula el Domingo de Pascua de 2025 (1 ms)
+    √ calcula el Domingo de Pascua de 2026 (1 ms)
+    √ calcula el Domingo de Pascua de 2027
+    √ reconoce Thu Jan 01 2026 00:00:00 GMT+0100 (hora estándar de Europa central) como festivo (1 ms)
+    √ reconoce Fri Apr 03 2026 00:00:00 GMT+0200 (hora de verano de Europa central) como festivo
+    √ reconoce Mon Oct 12 2026 00:00:00 GMT+0200 (hora de verano de Europa central) como festivo (1 ms)
+    √ reconoce Fri Dec 25 2026 00:00:00 GMT+0100 (hora estándar de Europa central) como festivo
+    √ no marca como festivo un día laborable (1 ms)
+  Calendario fiscal trimestral
+    √ sitúa Thu Jan 15 2026 00:00:00 GMT+0100 (hora estándar de Europa central) en el 1T
+    √ sitúa Tue Jun 30 2026 00:00:00 GMT+0200 (hora de verano de Europa central) en el 2T
+    √ sitúa Wed Jul 01 2026 00:00:00 GMT+0200 (hora de verano de Europa central) en el 3T
+    √ sitúa Thu Dec 31 2026 00:00:00 GMT+0100 (hora estándar de Europa central) en el 4T
+    √ calcula los días hasta el plazo del 3T (20 de octubre) (1 ms)
+    √ el día del plazo todavía cuenta como dentro de plazo
+    √ en enero el plazo es el del 4T del año anterior (1 ms)
+    √ enumera los trimestres anteriores cruzando el cambio de año
+
+PASS src/__tests__/reglas-fiscales.test.ts (5.358 s)
+  Motor de reglas fiscales (DCF de la memoria)
+    √ marca en verde un gasto ordinario en día laborable con todos sus datos (23 ms)
+    √ marca en amarillo un gasto sin NIF del emisor (error de lectura) (1 ms)
+    √ marca en amarillo un gasto con un NIF del emisor inválido (1 ms)
+    √ marca en amarillo un gasto en sábado (2 ms)
+    √ marca en amarillo un gasto en festivo nacional (1 ms)
+    √ marca en amarillo un gasto de restauración por encima del límite de manutención (1 ms)
+    √ marca en amarillo un gasto con ticket de más de 400 € sin NIF del receptor (1 ms)
+    √ marca en rojo la categoría multas aunque sea fin de semana (1 ms)
+    √ marca en rojo la categoría consumo_personal aunque sea fin de semana (1 ms)
+    √ propone la subcuenta del PGC de combustible (1 ms)
+    √ propone la subcuenta del PGC de suministros
+    √ propone la subcuenta del PGC de transporte
+    √ propone la subcuenta del PGC de publicidad
+    √ propone la subcuenta del PGC de servicios_profesionales
+    √ propone la subcuenta del PGC de alojamiento
+    √ no depende del tipo de IVA (4 %) para un gasto correcto
+    √ no depende del tipo de IVA (10 %) para un gasto correcto (1 ms)
+    √ no depende del tipo de IVA (21 %) para un gasto correcto
+    √ acepta una comida justo en el límite de manutención
+
+PASS src/__tests__/estado-y-exportacion.test.ts (5.385 s)
+  Máquina de estados del comprobante (DFE)
+    √ VERDE_DEDUCIBLE (20 ms)
+    √ AMARILLO_PENDIENTE_JUSTIFICACION
+    √ AMARILLO_JUSTIFICADO
+    √ ROJO_NO_DEDUCIBLE
+    √ APROBADO_GESTOR (1 ms)
+    √ rechazado por el gestor (1 ms)
+    √ EXPORTADO_CONTABILIZADO
+    √ solo se exportan gastos verdes o aprobados por el gestor (2 ms)
+    √ un gasto rechazado deja de contar como deducible (1 ms)
+    √ aplica el 50 % de deducción del IVA al combustible (1 ms)
+  Exportación contable
+    √ genera un CSV para Excel con BOM, separador «;» y coma decimal (2 ms)
+    √ escapa los textos con punto y coma o comillas
+
+Test Suites: 4 passed, 4 total
+Tests:       69 passed, 69 total
+Snapshots:   0 total
+Time:        14.986 s
+Ran all test suites.
+exit 0
+
+npx tsc --noEmit
+exit 0
