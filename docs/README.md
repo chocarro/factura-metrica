@@ -4,6 +4,7 @@ Entrega de la 1ª evaluación del Proyecto Intermodular (0492) · 30/11/2026 · 
 
 | Archivo | Qué es |
 |---|---|
+| `Definición inicial - FacturaMétrica.pdf` | Definición inicial del proyecto y entregables del Sprint 0 |
 | `Documento E1 - FacturaMétrica.pdf` | Memoria de la iteración: resumen, justificación, historias de usuario, arquitectura, requisitos no funcionales, prototipo y anexos |
 | `ADR-001 - App multiplataforma con React Native y Expo.pdf` | Por qué una sola app con Expo para el autónomo y el gestor |
 | `ADR-002 - Datos en el dispositivo y API FastAPI aparte.pdf` | Por qué la demo funciona en local y la API avanza aparte |
@@ -11,6 +12,6 @@ Entrega de la 1ª evaluación del Proyecto Intermodular (0492) · 30/11/2026 · 
 | `Plan de entregas y riesgos.pdf` | Entregas hasta la defensa, plan de la 2ª evaluación y riesgos |
 | `Tablero inicial.pdf` | Columnas del tablero, límite de trabajo en curso y reparto de las 20 historias |
 | `evidencias/jest-app.txt` | Salida de `npx jest --verbose` y `npx tsc --noEmit` (69 de 69 pruebas) |
-| `evidencias/pytest-backend.txt` | Salida de `python -m pytest -v` en `backend/` (17 de 17 pruebas) |
+| `evidencias/pytest-backend.txt` | Salida de `python -m pytest -v` en `backend/` (21 de 21 pruebas) |
 
-El resto de la documentación está en `TAREAS/` (manuales) y `documentacion/` (diagramas).
+El resto de la documentación está en `TAREAS/` (manuales) y `documentacion/diagramas/`. La base de datos está en `database/`.
