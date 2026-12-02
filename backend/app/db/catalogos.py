@@ -27,7 +27,7 @@ CUENTAS_PGC = {
 # nombre: (descripción, cuenta, justificar en festivo, manutención, no afecto, % IRPF, % IVA)
 CATEGORIAS_GASTO = {
     "restauracion": ("Restauración y dietas", "629", True, True, False, 100, 100),
-    "combustible": ("Combustible", "628", True, False, False, 50, 50),
+    "combustible": ("Combustible", "628", True, False, False, 100, 50),
     "alojamiento": ("Alojamiento", "629", True, False, False, 100, 100),
     "transporte": ("Transporte", "624", True, False, False, 100, 100),
     "material_oficina": ("Material de oficina", "602", True, False, False, 100, 100),

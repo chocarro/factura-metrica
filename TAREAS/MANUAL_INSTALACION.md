@@ -89,6 +89,8 @@ Para desplegar simultáneamente el backend FastAPI y el motor PostgreSQL:
    docker compose up -d --build
    ```
 
+   La base de datos empieza vacía: carga los datos de prueba con `curl -X POST http://localhost:8000/api/v1/demo/poblar` (o desde Swagger).
+
 2. Servicios levantados:
    * **Backend FastAPI:** [http://localhost:8000](http://localhost:8000)
    * **Base de Datos PostgreSQL:** `localhost:5432` (usuario: `factura_user`, base de datos: `facturametrica`)

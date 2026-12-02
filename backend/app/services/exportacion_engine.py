@@ -47,18 +47,18 @@ def calcular_deducibilidad(gasto: Gasto) -> Tuple[float, float]:
         return 0.0, 0.0
 
     pct_iva = 1.0
-    pct_irpf = 1.0
 
+    # Combustible: IVA al 50 % (presunción de afectación). La base de IRPF se computa entera,
+    # suponiendo vehículo afecto en exclusiva (misma regla que la app y su guía).
     if gasto.categoria == "combustible":
         pct_iva = 0.5
-        pct_irpf = 0.5
     elif gasto.categoria == "restauracion":
         # Límite manutención España (art. 30.5 LIRPF) 26.67 €/día
         base_limite = min(gasto.base_imponible, 26.67)
         iva_ded = round((base_limite * gasto.tipo_iva) / 100.0, 2)
         return round(base_limite, 2), iva_ded
 
-    base_deducible = round(gasto.base_imponible * pct_irpf, 2)
+    base_deducible = round(gasto.base_imponible, 2)
     iva_deducible = round(gasto.cuota_iva * pct_iva, 2)
     return base_deducible, iva_deducible
 

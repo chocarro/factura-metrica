@@ -105,4 +105,4 @@ FacturaMétrica está construida bajo una **Arquitectura en Capas Desacopladas (
   * `test_gastos_crud.py`: Ciclo de vida completo del comprobante (alta, revisión del gestor, borrado).
   * `test_esquema.py`: Tablas, claves ajenas y script SQL al día.
   * `test_models.py`: Creación del modelo relacional en SQLite en memoria.
-  * *Resultado:* **21 pruebas aprobadas (100%)**.
+  * *Resultado:* **22 pruebas aprobadas (100%)**.
