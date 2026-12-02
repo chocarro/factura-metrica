@@ -174,7 +174,7 @@ def poblar_datos_prueba(db: Session):
                 cuenta_pgc="628",
                 tipo_documento="ticket",
                 estado_semaforo="amarillo",
-                motivo_riesgo="El combustible requiere afectación demostrable a la actividad (deducción estándar 50%)",
+                motivo_riesgo="El combustible exige vehículo afecto a la actividad: IVA deducible al 50 % e IRPF solo con afectación exclusiva",
             ),
             # Gasto Rojo: Multa de tráfico
             Gasto(
