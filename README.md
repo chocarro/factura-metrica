@@ -29,6 +29,7 @@ docker-compose.yml  API + PostgreSQL 15
 
 ## Documentación
 
+- [Documentación de la 1ª evaluación](./docs): memoria E1, decisiones, planes y evidencias
 - [Manual de usuario](./TAREAS/MANUAL_USUARIO.md)
 - [Manual de instalación](./TAREAS/MANUAL_INSTALACION.md)
 - [Manual del programador](./TAREAS/MANUAL_PROGRAMADOR.md)
