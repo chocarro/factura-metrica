@@ -102,7 +102,7 @@ FacturaMétrica está construida bajo una **Arquitectura en Capas Desacopladas (
   * `utilidades.test.ts`: Validación algorítmica de NIF/CIF/NIE y calendario de trimestres.
   * `auth.test.ts`: Hashing bcrypt con mocks nativos de `expo-crypto`.
   * `lineas-y-equipo.test.ts`: Líneas de factura, empleados y teléfonos.
-  * *Resultado:* **84 tests unitarios aprobados (100%)**.
+  * *Resultado:* **85 tests unitarios aprobados (100%)**.
 * **Backend (`python -m pytest`):**
   * `test_api.py`: Integración de endpoints FastAPI con `TestClient`.
   * `test_auth.py`: Inicio de sesión, validación de códigos de invitación y registro de clientes.

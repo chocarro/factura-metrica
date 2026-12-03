@@ -1,4 +1,4 @@
-import { esDeducible, esExportable, estadoDe, ivaDeducible } from '@/services/estado-gasto';
+import { baseDeducible, esDeducible, esExportable, estadoDe, ivaDeducible } from '@/services/estado-gasto';
 import { crearAsientos, generarCsv } from '@/services/exportacion';
 import type { Gasto } from '@/types/gasto';
 import type { Usuario } from '@/types/usuario';
@@ -69,6 +69,12 @@ describe('Máquina de estados del comprobante (DFE)', () => {
   it('aplica el 50 % de deducción del IVA al combustible', () => {
     expect(ivaDeducible(gasto({ categoria: 'combustible' }))).toBe(10.5);
     expect(ivaDeducible(gasto())).toBe(21);
+  });
+
+  it('limita la manutención deducible a 26,67 € como la API', () => {
+    const comida = gasto({ categoria: 'restauracion', baseImponible: 100, cuotaIva: 10 });
+    expect(baseDeducible(comida)).toBeCloseTo(26.67, 2);
+    expect(ivaDeducible(comida)).toBeCloseTo(2.667, 3);
   });
 });
 

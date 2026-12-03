@@ -1,4 +1,4 @@
-import { CATEGORIAS } from '@/constants/fiscal';
+import { CATEGORIAS, LIMITE_MANUTENCION_DIA } from '@/constants/fiscal';
 import type { EstadoGasto, Gasto, Semaforo } from '@/types/gasto';
 
 /** Estado del comprobante en la máquina de estados de la memoria (DFE). */
@@ -43,12 +43,20 @@ export function esExportable(gasto: Gasto) {
   return estado === 'validado' || estado === 'aprobado';
 }
 
+/** La manutención solo deduce hasta el límite diario, igual que en la API. */
+function baseConLimite(gasto: Gasto) {
+  return CATEGORIAS[gasto.categoria].manutencion
+    ? Math.min(gasto.baseImponible, LIMITE_MANUTENCION_DIA)
+    : gasto.baseImponible;
+}
+
 /** IVA soportado deducible según el porcentaje de la categoría (p. ej. 50 % en combustible). */
 export function ivaDeducible(gasto: Gasto) {
-  return (gasto.cuotaIva * CATEGORIAS[gasto.categoria].deducibleIvaPct) / 100;
+  const cuota = (gasto.cuotaIva * CATEGORIAS[gasto.categoria].deducibleIvaPct) / 100;
+  return gasto.baseImponible > 0 ? (cuota * baseConLimite(gasto)) / gasto.baseImponible : cuota;
 }
 
 /** Parte de la base imponible deducible en el IRPF. */
 export function baseDeducible(gasto: Gasto) {
-  return (gasto.baseImponible * CATEGORIAS[gasto.categoria].deducibleIrpfPct) / 100;
+  return (baseConLimite(gasto) * CATEGORIAS[gasto.categoria].deducibleIrpfPct) / 100;
 }

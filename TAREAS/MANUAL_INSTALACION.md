@@ -38,7 +38,7 @@ Guía completa para la configuración del entorno de desarrollo, ejecución loca
 
 5. **Ejecución de pruebas y verificación de código:**
    ```bash
-   npm test          # Ejecuta los 84 tests unitarios en Jest
+   npm test          # Ejecuta los 85 tests unitarios en Jest
    npm run typecheck # Verificación estricta de TypeScript
    npm run lint      # Análisis estático de código con ESLint
    ```
