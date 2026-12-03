@@ -1,4 +1,4 @@
-Repositorio chocarro/factura-metrica, código del commit e9e069f, ejecutado el 03/12/2026
+Repositorio chocarro/factura-metrica, código del commit 4b2d7a3, ejecutado el 03/12/2026
 cd backend && python -m pytest -v
 
 ============================= test session starts =============================
@@ -83,4 +83,4 @@ tests/test_seguridad.py::test_la_demo_se_puede_cargar_sin_token_solo_con_la_base
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 67 passed, 1 warning in 34.56s ========================
+======================= 67 passed, 1 warning in 40.81s ========================
