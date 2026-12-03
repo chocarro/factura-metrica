@@ -1,10 +1,10 @@
 # Documentación de la Iteración 1 (E1)
 
-Entrega de la 1ª evaluación del Proyecto Intermodular (0492) · actualizada el 02/12/2026 · Lucía Garrido Chocarro y Hugo Pérez Muñoz
+Entrega de la 1ª evaluación del Proyecto Intermodular (0492) · actualizada el 03/12/2026 · Lucía Garrido Chocarro y Hugo Pérez Muñoz
 
 | Archivo | Qué es |
 |---|---|
-| `Definición inicial - FacturaMétrica.pdf` | Definición inicial del proyecto y entregables del Sprint 0 |
+| `Definición inicial - FacturaMétrica.pdf` | Definición inicial sobre la plantilla del módulo, con situación de partida, casos de uso y diagrama de clases |
 | `Documento E1 - FacturaMétrica.pdf` | Memoria de la iteración: resumen, justificación, historias de usuario, arquitectura, requisitos no funcionales, prototipo y anexos |
 | `ADR-001 - App multiplataforma con React Native y Expo.pdf` | Por qué una sola app con Expo para el autónomo y el gestor |
 | `ADR-002 - Datos en el dispositivo y API FastAPI aparte.pdf` | Por qué la demo funciona en local y la API avanza aparte |
