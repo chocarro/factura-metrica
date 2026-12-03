@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import extract
@@ -60,8 +60,7 @@ def crear_exportacion(
     nueva_exp = ExportacionContable(
         asesoria_id=exp_in.asesoriaId,
         cliente_id=exp_in.clienteId,
-        trimestre=exp_in.trimestre,
-        anio=exp_in.anio,
+        inicio_periodo=date(exp_in.anio, meses[0], 1),
         formato=exp_in.formato.value,
         num_asientos=len(asientos),
         total_importe=round(total_importe, 2),

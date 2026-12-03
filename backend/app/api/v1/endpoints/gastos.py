@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db.catalogos import CUENTAS_PGC
 from app.db.session import get_db
-from app.models.entities import ESTADO_POR_SEMAFORO, Gasto, JustificacionFiscal, RevisionGestor
+from app.models.entities import ESTADO_POR_SEMAFORO, Gasto, JustificacionFiscal, LineaGasto, RevisionGestor
 from app.schemas.comprobante import DatosExtraidosResponse, EvaluacionFiscalResponse
 from app.schemas.gasto import (
     GastoCreate,
@@ -13,6 +13,7 @@ from app.schemas.gasto import (
     GastoUpdate,
     JustificacionCreate,
     JustificacionResponse,
+    LineaResponse,
     RevisionCreate,
 )
 from app.services.fiscal import evaluar_gasto
@@ -57,6 +58,11 @@ def mapear_gasto_a_response(gasto: Gasto) -> GastoResponse:
         hashSha256=gasto.hash_sha256,
         urlDocumento=gasto.url_documento,
         justificacion=justificacion_resp,
+        lineas=[
+            LineaResponse(numero=l.numero, descripcion=l.descripcion, cantidad=l.cantidad,
+                          precioUnitario=l.precio_unitario, tipoIva=l.tipo_iva, importe=l.importe)
+            for l in gasto.lineas
+        ],
         createdAt=gasto.created_at.isoformat() if gasto.created_at else "",
     )
 
@@ -93,7 +99,20 @@ def crear_gasto(
     db: Session = Depends(get_db),
 ):
     """Registra un nuevo comprobante evaluando automáticamente su semáforo fiscal."""
-    cuota_iva = gasto_in.cuotaIva if gasto_in.cuotaIva is not None else round((gasto_in.baseImponible * gasto_in.tipoIva) / 100.0, 2)
+    lineas = [
+        LineaGasto(numero=n, descripcion=l.descripcion, cantidad=l.cantidad,
+                   precio_unitario=l.precioUnitario, tipo_iva=l.tipoIva)
+        for n, l in enumerate(gasto_in.lineas, start=1)
+    ]
+    if lineas and abs(sum(l.importe for l in lineas) - gasto_in.baseImponible) > 0.02:
+        raise HTTPException(status_code=400, detail="Las líneas no suman la base imponible")
+
+    if gasto_in.cuotaIva is not None:
+        cuota_iva = gasto_in.cuotaIva
+    elif lineas:
+        cuota_iva = round(sum(l.importe * l.tipo_iva / 100.0 for l in lineas), 2)
+    else:
+        cuota_iva = round((gasto_in.baseImponible * gasto_in.tipoIva) / 100.0, 2)
     total_val = gasto_in.total if gasto_in.total is not None else round(gasto_in.baseImponible + cuota_iva, 2)
 
     # Evaluar semáforo preventivo automáticamente
@@ -134,6 +153,7 @@ def crear_gasto(
         motivo_riesgo=resultado.motivoRiesgo,
         hash_sha256=gasto_in.hashSha256,
         url_documento=gasto_in.urlDocumento,
+        lineas=lineas,
     )
     db.add(nuevo_gasto)
     db.commit()

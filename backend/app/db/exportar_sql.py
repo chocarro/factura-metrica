@@ -2,7 +2,7 @@
 
 Uso, desde backend/:  python -m app.db.exportar_sql
 """
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import create_engine, select
@@ -16,6 +16,12 @@ from app.db.seed import poblar_datos_prueba
 
 CARPETA = Path(__file__).resolve().parents[3] / "database"
 AVISO = "-- Generado con `python -m app.db.exportar_sql`. No editar a mano.\n"
+VISTA_EXPORTACIONES = """-- El trimestre y el año no se guardan: se calculan a partir del periodo exportado.
+CREATE VIEW v_exportaciones AS
+SELECT e.*,
+       CAST(EXTRACT(QUARTER FROM e.inicio_periodo) AS INTEGER) AS trimestre,
+       CAST(EXTRACT(YEAR FROM e.inicio_periodo) AS INTEGER) AS anio
+FROM exportaciones_contables e;"""
 
 
 def esquema() -> str:
@@ -25,6 +31,7 @@ def esquema() -> str:
         bloques.append(str(CreateTable(tabla).compile(dialect=dialecto)).strip() + ";")
         for indice in sorted(tabla.indexes, key=lambda i: i.name):
             bloques.append(str(CreateIndex(indice).compile(dialect=dialecto)).strip() + ";")
+    bloques.append(VISTA_EXPORTACIONES)
     texto = "\n\n".join(bloques) + "\n"
     return "\n".join(linea.rstrip().replace("\t", "    ") for linea in texto.split("\n"))
 
@@ -38,6 +45,8 @@ def literal(valor) -> str:
         return str(valor)
     if isinstance(valor, datetime):
         return f"'{valor.isoformat(sep=' ', timespec='seconds')}'"
+    if isinstance(valor, date):
+        return f"'{valor.isoformat()}'"
     return "'" + str(valor).replace("'", "''") + "'"
 
 
@@ -54,7 +63,7 @@ def datos_prueba() -> str:
     with engine.connect() as conexion:
         for tabla in Base.metadata.sorted_tables:
             columnas = ", ".join(c.name for c in tabla.columns)
-            filas = conexion.execute(select(tabla).order_by(tabla.c.id)).all()
+            filas = conexion.execute(select(tabla).order_by(*tabla.primary_key.columns)).all()
             if not filas:
                 continue
             valores = ",\n".join("    (" + ", ".join(literal(v) for v in f) + ")" for f in filas)

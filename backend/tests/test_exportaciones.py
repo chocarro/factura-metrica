@@ -24,7 +24,6 @@ def export_client():
     # Preparar datos base
     with TestingSessionLocal() as db:
         asesoria = Asesoria(
-            id="ase-test-exp-01",
             cif="B06999000",
             razon_social="Asesoría Exportadora S.L.",
             email_contacto="exp@test.com",
@@ -122,7 +121,7 @@ def test_crear_exportacion_csv(export_client):
     response = export_client.post(
         "/api/v1/exportaciones",
         json={
-            "asesoriaId": "ase-test-exp-01",
+            "asesoriaId": "B06999000",
             "trimestre": 4,
             "anio": 2026,
             "formato": "CSV",
@@ -144,7 +143,7 @@ def test_crear_exportacion_json(export_client):
     response = export_client.post(
         "/api/v1/exportaciones",
         json={
-            "asesoriaId": "ase-test-exp-01",
+            "asesoriaId": "B06999000",
             "trimestre": 4,
             "anio": 2026,
             "formato": "JSON",
@@ -163,13 +162,13 @@ def test_listar_exportaciones(export_client):
     export_client.post(
         "/api/v1/exportaciones",
         json={
-            "asesoriaId": "ase-test-exp-01",
+            "asesoriaId": "B06999000",
             "trimestre": 4,
             "anio": 2026,
             "formato": "CSV",
         },
     )
-    response = export_client.get("/api/v1/exportaciones?asesoria_id=ase-test-exp-01")
+    response = export_client.get("/api/v1/exportaciones?asesoria_id=B06999000")
     assert response.status_code == 200
     lotes = response.json()
     assert len(lotes) >= 1
@@ -180,7 +179,7 @@ def test_descargar_archivo_exportacion(export_client):
     crear_resp = export_client.post(
         "/api/v1/exportaciones",
         json={
-            "asesoriaId": "ase-test-exp-01",
+            "asesoriaId": "B06999000",
             "trimestre": 4,
             "anio": 2026,
             "formato": "CSV",
