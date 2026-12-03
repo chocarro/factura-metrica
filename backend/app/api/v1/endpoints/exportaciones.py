@@ -1,22 +1,18 @@
 from datetime import date, datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import extract
 from sqlalchemy.orm import Session
 
+from app.api.v1.dependencias import solo_gestor
 from app.db.session import get_db
-from app.models.entities import Asesoria, ExportacionContable, Gasto
+from app.models.entities import ExportacionContable, Usuario
+from app.repositories import RepositorioExportaciones, RepositorioGastos, asesoria_propia
 from app.schemas.exportacion import (
     ExportacionCreate,
     ExportacionDetalleResponse,
     ExportacionResponse,
-    FormatoExportacionEnum,
 )
-from app.services.exportacion_engine import (
-    convertir_gastos_a_asientos,
-    generar_csv,
-    generar_json,
-)
+from app.services.exportacion_engine import convertir_gastos_a_asientos, crear_generador
 
 router = APIRouter()
 
@@ -32,33 +28,24 @@ MESES_TRIMESTRE = {
 def crear_exportacion(
     exp_in: ExportacionCreate,
     db: Session = Depends(get_db),
+    gestor: Usuario = Depends(solo_gestor),
 ):
     """Genera un nuevo lote de exportación contable (RF-11 / CU-08) para el trimestre especificado."""
-    asesoria = db.query(Asesoria).filter(Asesoria.id == exp_in.asesoriaId).first()
-    if not asesoria:
-        raise HTTPException(status_code=404, detail="Asesoría no encontrada")
+    asesoria = asesoria_propia(db, gestor, exp_in.asesoriaId)
 
     meses = MESES_TRIMESTRE.get(exp_in.trimestre)
     if not meses:
         raise HTTPException(status_code=400, detail="Trimestre inválido (debe ser de 1 a 4)")
 
-    query = db.query(Gasto).filter(
-        Gasto.asesoria_id == exp_in.asesoriaId,
-        extract("year", Gasto.fecha_emision) == exp_in.anio,
-        extract("month", Gasto.fecha_emision).in_(meses),
-        Gasto.estado_semaforo != "rojo",
-    )
-    if exp_in.clienteId:
-        query = query.filter(Gasto.cliente_id == exp_in.clienteId)
-
-    gastos = query.order_by(Gasto.fecha_emision.asc()).all()
+    gastos = RepositorioGastos(db, gestor).exportables(exp_in.anio, meses, exp_in.clienteId)
 
     asientos = convertir_gastos_a_asientos(gastos)
     total_importe = sum(a.total for a in asientos)
 
     # Persistir en la base de datos el registro del lote
     nueva_exp = ExportacionContable(
-        asesoria_id=exp_in.asesoriaId,
+        asesoria_id=asesoria.cif,
+        gestor_id=gestor.id,
         cliente_id=exp_in.clienteId,
         inicio_periodo=date(exp_in.anio, meses[0], 1),
         formato=exp_in.formato.value,
@@ -84,10 +71,7 @@ def crear_exportacion(
         "fechaGeneracion": nueva_exp.created_at.isoformat() if nueva_exp.created_at else datetime.now().isoformat(),
     }
 
-    if exp_in.formato == FormatoExportacionEnum.JSON:
-        contenido = generar_json(asientos, metadatos)
-    else:
-        contenido = generar_csv(asientos)
+    contenido = crear_generador(exp_in.formato.value).generar(asientos, metadatos)
 
     return ExportacionDetalleResponse(
         id=nueva_exp.id,
@@ -103,42 +87,7 @@ def crear_exportacion(
     )
 
 
-@router.get("/exportaciones", response_model=List[ExportacionResponse])
-def listar_exportaciones(
-    asesoria_id: Optional[str] = Query(None, description="Filtrar por asesoría"),
-    db: Session = Depends(get_db),
-):
-    """Consulta el historial de lotes de exportación contable generados."""
-    query = db.query(ExportacionContable)
-    if asesoria_id:
-        query = query.filter(ExportacionContable.asesoria_id == asesoria_id)
-
-    lotes = query.order_by(ExportacionContable.created_at.desc()).all()
-    return [
-        ExportacionResponse(
-            id=l.id,
-            asesoriaId=l.asesoria_id,
-            trimestre=l.trimestre,
-            anio=l.anio,
-            formato=l.formato,
-            numAsientos=l.num_asientos,
-            totalImporte=l.total_importe,
-            createdAt=l.created_at.isoformat() if l.created_at else "",
-        )
-        for l in lotes
-    ]
-
-
-@router.get("/exportaciones/{exportacion_id}", response_model=ExportacionResponse)
-def obtener_exportacion(
-    exportacion_id: str,
-    db: Session = Depends(get_db),
-):
-    """Obtiene el resumen de un lote de exportación."""
-    lote = db.query(ExportacionContable).filter(ExportacionContable.id == exportacion_id).first()
-    if not lote:
-        raise HTTPException(status_code=404, detail="Lote de exportación no encontrado")
-
+def resumen(lote: ExportacionContable) -> ExportacionResponse:
     return ExportacionResponse(
         id=lote.id,
         asesoriaId=lote.asesoria_id,
@@ -151,39 +100,40 @@ def obtener_exportacion(
     )
 
 
+@router.get("/exportaciones", response_model=List[ExportacionResponse])
+def listar_exportaciones(
+    asesoria_id: Optional[str] = Query(None, description="Filtrar por asesoría"),
+    db: Session = Depends(get_db),
+    gestor: Usuario = Depends(solo_gestor),
+):
+    """Consulta el historial de lotes de exportación contable generados."""
+    query = RepositorioExportaciones(db, gestor).consulta()
+    if asesoria_id:
+        query = query.filter(ExportacionContable.asesoria_id == asesoria_id)
+    return [resumen(lote) for lote in query.order_by(ExportacionContable.created_at.desc()).all()]
+
+
+@router.get("/exportaciones/{exportacion_id}", response_model=ExportacionResponse)
+def obtener_exportacion(exportacion_id: str, db: Session = Depends(get_db), gestor: Usuario = Depends(solo_gestor)):
+    """Obtiene el resumen de un lote de exportación."""
+    return resumen(RepositorioExportaciones(db, gestor).obtener(exportacion_id))
+
+
 @router.get("/exportaciones/{exportacion_id}/descargar")
 def descargar_archivo_exportacion(
     exportacion_id: str,
     db: Session = Depends(get_db),
+    gestor: Usuario = Depends(solo_gestor),
 ):
     """Descarga el fichero contable generado (.csv o .json) con los encabezados HTTP apropiados."""
-    lote = db.query(ExportacionContable).filter(ExportacionContable.id == exportacion_id).first()
-    if not lote:
-        raise HTTPException(status_code=404, detail="Lote de exportación no encontrado")
-
-    meses = MESES_TRIMESTRE.get(lote.trimestre, [])
-    query = db.query(Gasto).filter(
-        Gasto.asesoria_id == lote.asesoria_id,
-        extract("year", Gasto.fecha_emision) == lote.anio,
-        extract("month", Gasto.fecha_emision).in_(meses),
-        Gasto.estado_semaforo != "rojo",
+    lote = RepositorioExportaciones(db, gestor).obtener(exportacion_id)
+    gastos = RepositorioGastos(db, gestor).exportables(lote.anio, MESES_TRIMESTRE[lote.trimestre], lote.cliente_id)
+    generador = crear_generador(lote.formato)
+    contenido = generador.generar(
+        convertir_gastos_a_asientos(gastos), {"loteId": lote.id, "trimestre": lote.trimestre, "anio": lote.anio})
+    nombre_archivo = f"asientos_{lote.anio}_{lote.trimestre}T.{generador.extension}"
+    return Response(
+        content=contenido,
+        media_type=generador.media_type,
+        headers={"Content-Disposition": f'attachment; filename="{nombre_archivo}"'},
     )
-    if lote.cliente_id:
-        query = query.filter(Gasto.cliente_id == lote.cliente_id)
-    gastos = query.order_by(Gasto.fecha_emision.asc()).all()
-
-    asientos = convertir_gastos_a_asientos(gastos)
-    nombre_archivo = f"asientos_{lote.anio}_{lote.trimestre}T.{lote.formato.lower()}"
-
-    if lote.formato.upper() == "JSON":
-        contenido = generar_json(asientos, {"loteId": lote.id, "trimestre": lote.trimestre, "anio": lote.anio})
-        media_type = "application/json; charset=utf-8"
-    else:
-        contenido = generar_csv(asientos)
-        media_type = "text/csv; charset=utf-8"
-
-    headers = {
-        "Content-Disposition": f'attachment; filename="{nombre_archivo}"',
-    }
-    return Response(content=contenido, media_type=media_type, headers=headers)
-

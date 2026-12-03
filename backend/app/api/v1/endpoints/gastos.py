@@ -3,9 +3,11 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.api.v1.dependencias import obtener_usuario_actual, solo_gestor
 from app.db.catalogos import CUENTAS_PGC
 from app.db.session import get_db
-from app.models.entities import ESTADO_POR_SEMAFORO, Gasto, JustificacionFiscal, LineaGasto, RevisionGestor
+from app.models.entities import ESTADO_POR_SEMAFORO, Gasto, LineaGasto, Usuario
+from app.repositories import RepositorioClientes, RepositorioGastos
 from app.schemas.comprobante import DatosExtraidosResponse, EvaluacionFiscalResponse
 from app.schemas.gasto import (
     GastoCreate,
@@ -79,9 +81,10 @@ def listar_gastos(
     asesoria_id: Optional[str] = Query(None, description="Filtrar por asesoría"),
     estado_semaforo: Optional[str] = Query(None, description="verde, amarillo o rojo"),
     db: Session = Depends(get_db),
+    usuario: Usuario = Depends(obtener_usuario_actual),
 ):
     """Consulta la lista de gastos aplicando filtros de multi-tenant y estado fiscal."""
-    query = db.query(Gasto)
+    query = RepositorioGastos(db, usuario).consulta()
     if cliente_id:
         query = query.filter(Gasto.cliente_id == cliente_id)
     if asesoria_id:
@@ -97,8 +100,10 @@ def listar_gastos(
 def crear_gasto(
     gasto_in: GastoCreate,
     db: Session = Depends(get_db),
+    usuario: Usuario = Depends(obtener_usuario_actual),
 ):
     """Registra un nuevo comprobante evaluando automáticamente su semáforo fiscal."""
+    cliente = RepositorioClientes(db, usuario).obtener(gasto_in.clienteId)
     lineas = [
         LineaGasto(numero=n, descripcion=l.descripcion, cantidad=l.cantidad,
                    precio_unitario=l.precioUnitario, tipo_iva=l.tipoIva)
@@ -136,8 +141,8 @@ def crear_gasto(
         dt_emision = datetime.now(timezone.utc)
 
     nuevo_gasto = Gasto(
-        cliente_id=gasto_in.clienteId,
-        asesoria_id=gasto_in.asesoriaId,
+        cliente_id=cliente.id,
+        asesoria_id=cliente.asesoria_id,
         fecha_emision=dt_emision,
         nif_emisor=gasto_in.nifEmisor,
         razon_social_emisor=gasto_in.razonSocialEmisor,
@@ -162,11 +167,9 @@ def crear_gasto(
 
 
 @router.get("/gastos/{gasto_id}", response_model=GastoResponse)
-def obtener_gasto(gasto_id: str, db: Session = Depends(get_db)):
+def obtener_gasto(gasto_id: str, db: Session = Depends(get_db), usuario: Usuario = Depends(obtener_usuario_actual)):
     """Obtiene el detalle completo de un gasto con su justificación."""
-    gasto = db.query(Gasto).filter(Gasto.id == gasto_id).first()
-    if not gasto:
-        raise HTTPException(status_code=404, detail="Gasto no encontrado")
+    gasto = RepositorioGastos(db, usuario).obtener(gasto_id)
     return mapear_gasto_a_response(gasto)
 
 
@@ -175,11 +178,10 @@ def actualizar_gasto(
     gasto_id: str,
     gasto_in: GastoUpdate,
     db: Session = Depends(get_db),
+    usuario: Usuario = Depends(obtener_usuario_actual),
 ):
     """Permite al autónomo editar los datos de un gasto y reevalúa el semáforo fiscal."""
-    gasto = db.query(Gasto).filter(Gasto.id == gasto_id).first()
-    if not gasto:
-        raise HTTPException(status_code=404, detail="Gasto no encontrado")
+    gasto = RepositorioGastos(db, usuario).obtener(gasto_id)
 
     if gasto_in.razonSocialEmisor is not None:
         gasto.razon_social_emisor = gasto_in.razonSocialEmisor
@@ -245,29 +247,11 @@ def justificar_gasto(
     gasto_id: str,
     just_in: JustificacionCreate,
     db: Session = Depends(get_db),
+    usuario: Usuario = Depends(obtener_usuario_actual),
 ):
     """Registra la justificación del autónomo ante el Asesor Fiscal Virtual."""
-    gasto = db.query(Gasto).filter(Gasto.id == gasto_id).first()
-    if not gasto:
-        raise HTTPException(status_code=404, detail="Gasto no encontrado")
-
-    if gasto.justificacion:
-        gasto.justificacion.motivo_profesional = just_in.motivoProfesional
-        gasto.justificacion.nif_cliente_reunion = just_in.nifClienteReunion
-        gasto.justificacion.nombre_cliente_reunion = just_in.nombreClienteReunion
-        gasto.justificacion.fecha_registro = datetime.now(timezone.utc)
-    else:
-        nueva_just = JustificacionFiscal(
-            gasto_id=gasto.id,
-            motivo_profesional=just_in.motivoProfesional,
-            nif_cliente_reunion=just_in.nifClienteReunion,
-            nombre_cliente_reunion=just_in.nombreClienteReunion,
-        )
-        db.add(nueva_just)
-
-    if gasto.estado_semaforo == "amarillo":
-        gasto.estado = "AMARILLO_JUSTIFICADO"
-
+    gasto = RepositorioGastos(db, usuario).obtener(gasto_id)
+    gasto.justificar(just_in.motivoProfesional, just_in.nifClienteReunion, just_in.nombreClienteReunion)
     db.commit()
     db.refresh(gasto)
     return mapear_gasto_a_response(gasto)
@@ -278,44 +262,22 @@ def revisar_gasto(
     gasto_id: str,
     rev_in: RevisionCreate,
     db: Session = Depends(get_db),
+    gestor: Usuario = Depends(solo_gestor),
 ):
     """Acción del gestor en 1 clic: aprobar, rechazar o rectificar subcuenta PGC."""
-    gasto = db.query(Gasto).filter(Gasto.id == gasto_id).first()
-    if not gasto:
-        raise HTTPException(status_code=404, detail="Gasto no encontrado")
-
+    gasto = RepositorioGastos(db, gestor).obtener(gasto_id)
     validar_cuenta_pgc(rev_in.cuentaPgcRectificada)
-
-    if rev_in.decision == "aprobado":
-        gasto.estado_semaforo = "verde"
-        gasto.estado = "APROBADO_GESTOR"
-        gasto.motivo_riesgo = None
-    elif rev_in.decision == "rechazado":
-        gasto.estado_semaforo = "rojo"
-        gasto.estado = "ROJO_NO_DEDUCIBLE"
-        gasto.motivo_riesgo = rev_in.comentario or "Rechazado por el asesor contable"
-
-    if rev_in.decision in ("aprobado", "rechazado"):
-        db.add(RevisionGestor(
-            gasto_id=gasto.id,
-            decision=rev_in.decision.upper(),
-            comentario=rev_in.comentario,
-        ))
-
+    gasto.revisar(rev_in.decision, rev_in.comentario, gestor.id)
     if rev_in.cuentaPgcRectificada:
         gasto.cuenta_pgc = rev_in.cuentaPgcRectificada
-
     db.commit()
     db.refresh(gasto)
     return mapear_gasto_a_response(gasto)
 
 
 @router.delete("/gastos/{gasto_id}", status_code=status.HTTP_204_NO_CONTENT)
-def eliminar_gasto(gasto_id: str, db: Session = Depends(get_db)):
+def eliminar_gasto(gasto_id: str, db: Session = Depends(get_db), usuario: Usuario = Depends(obtener_usuario_actual)):
     """Elimina un comprobante de gasto."""
-    gasto = db.query(Gasto).filter(Gasto.id == gasto_id).first()
-    if not gasto:
-        raise HTTPException(status_code=404, detail="Gasto no encontrado")
-    db.delete(gasto)
+    db.delete(RepositorioGastos(db, usuario).obtener(gasto_id))
     db.commit()
     return None

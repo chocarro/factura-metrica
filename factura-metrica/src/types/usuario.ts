@@ -36,6 +36,17 @@ export interface Usuario {
   /** Gestor de la asesoría que lleva a este cliente (RF-14). */
   gestorId?: string;
   recordatorios: boolean;
+  /** Autónomo que tiene a su cargo a este usuario (solo empleados). */
+  empleadorId?: string;
+  puesto?: string;
+}
+
+/** Datos del alta de un empleado. */
+export interface DatosEmpleado {
+  nombre: string;
+  email: string;
+  contrasena: string;
+  puesto?: string;
 }
 
 /** Datos que se piden en los formularios de alta y edición. */

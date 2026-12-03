@@ -7,6 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 import pytest
 
+from app.core.security import crear_access_token
 from app.db.base import Base
 from app.db.exportar_sql import esquema
 from app.db.seed import poblar_datos_prueba
@@ -31,6 +32,10 @@ def sesiones():
     app.dependency_overrides[get_db] = override
     yield fabrica
     app.dependency_overrides.clear()
+
+
+def como_gestor():
+    return TestClient(app, headers={"Authorization": f"Bearer {crear_access_token({'sub': 'usr-gestora-laura'})}"})
 
 
 def claves(tabla):
@@ -73,7 +78,7 @@ def gasto_con_lineas(base):
 
 
 def test_una_factura_guarda_sus_lineas(sesiones):
-    respuesta = TestClient(app).post("/api/v1/gastos", json=gasto_con_lineas(4))
+    respuesta = como_gestor().post("/api/v1/gastos", json=gasto_con_lineas(4))
     assert respuesta.status_code == 201, respuesta.text
     assert [(l["numero"], l["descripcion"], l["importe"]) for l in respuesta.json()["lineas"]] == [
         (1, "Bolígrafo", 3.0), (2, "Goma", 1.0)]
@@ -83,7 +88,7 @@ def test_una_factura_guarda_sus_lineas(sesiones):
 
 
 def test_las_lineas_deben_sumar_la_base_imponible(sesiones):
-    assert TestClient(app).post("/api/v1/gastos", json=gasto_con_lineas(50)).status_code == 400
+    assert como_gestor().post("/api/v1/gastos", json=gasto_con_lineas(50)).status_code == 400
 
 
 def test_la_exportacion_calcula_trimestre_y_anio(sesiones):
