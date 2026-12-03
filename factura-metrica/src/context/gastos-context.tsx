@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { useSesion, useUsuario } from '@/context/sesion-context';
 import { crearGastosDemo, crearUsuariosDemo } from '@/services/demo';
+import { titularDe } from '@/services/equipo';
 import { esExportable } from '@/services/estado-gasto';
 import { redondear } from '@/services/ocr';
 import { evaluarGasto } from '@/services/reglas-fiscales';
@@ -104,7 +105,7 @@ export function GastosProvider({ children }: { children: ReactNode }) {
     if (!usuario) return false;
     return usuario.rol === 'admin'
       ? gasto.asesoriaId === usuario.asesoriaId
-      : gasto.clienteId === usuario.id;
+      : gasto.clienteId === titularDe(usuario);
   }
 
   function modificar(id: string, cambio: (gasto: Gasto) => Gasto) {
@@ -122,7 +123,7 @@ export function GastosProvider({ children }: { children: ReactNode }) {
       ...datos,
       ...evaluarGasto(datos),
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      clienteId: usuario.id,
+      clienteId: titularDe(usuario),
       asesoriaId: usuario.asesoriaId,
       imagenUri,
       nombreArchivo,
@@ -270,7 +271,7 @@ export function useGastosVisibles() {
   const usuario = useUsuario();
   return usuario.rol === 'admin'
     ? gastos.filter((g) => g.asesoriaId === usuario.asesoriaId)
-    : gastos.filter((g) => g.clienteId === usuario.id);
+    : gastos.filter((g) => g.clienteId === titularDe(usuario));
 }
 
 export function useGasto(id: string | undefined) {

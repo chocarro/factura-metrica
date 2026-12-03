@@ -5,11 +5,13 @@ import { Boton } from '@/components/boton';
 import { CampoTexto } from '@/components/campo-texto';
 import { Chips } from '@/components/chips';
 import { FilaDato } from '@/components/fila-dato';
+import { LineasFactura } from '@/components/lineas-factura';
 import { Tarjeta } from '@/components/tarjeta';
 import { ThemedText } from '@/components/themed-text';
 import { LISTA_CATEGORIAS, TIPOS_IVA } from '@/constants/fiscal';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { baseDeLineas } from '@/services/lineas';
 import { redondear } from '@/services/ocr';
 import { evaluarGasto } from '@/services/reglas-fiscales';
 import type { Categoria, DatosExtraidos } from '@/types/gasto';
@@ -58,10 +60,13 @@ export function FormularioGasto({
   const [base, setBase] = useState(String(inicial.baseImponible).replace('.', ','));
   const [facturaCompleta, setFacturaCompleta] = useState(inicial.nifReceptor !== null);
   const [nota, setNota] = useState(notaInicial ?? '');
+  const [lineas, setLineas] = useState(inicial.lineas ?? []);
 
   const fechaEmision = leerFecha(fecha, hora);
-  const baseImponible = Number(base.replace(',', '.'));
-  const baseValida = base.trim() !== '' && Number.isFinite(baseImponible) && baseImponible >= 0;
+  const conLineas = lineas.length > 0;
+  const baseImponible = conLineas ? baseDeLineas(lineas) : Number(base.replace(',', '.'));
+  const baseValida =
+    conLineas || (base.trim() !== '' && Number.isFinite(baseImponible) && baseImponible >= 0);
   const nifIncorrecto = nifEmisor.trim() !== '' && !esNifValido(nifEmisor);
   const cuotaIva = baseValida ? redondear((baseImponible * tipoIva) / 100) : 0;
 
@@ -76,6 +81,7 @@ export function FormularioGasto({
     total: baseValida ? redondear(baseImponible + cuotaIva) : 0,
     categoria,
     tipoDocumento: inicial.tipoDocumento,
+    lineas: conLineas ? lineas : undefined,
   };
   const evaluacion = evaluarGasto(datos);
   const color = theme[evaluacion.semaforo];
@@ -147,10 +153,14 @@ export function FormularioGasto({
         />
       </View>
 
+      <LineasFactura lineas={lineas} onCambio={setLineas} />
+
       <CampoTexto
         etiqueta="Base imponible (€)"
-        value={base}
+        value={conLineas ? String(baseImponible).replace('.', ',') : base}
         onChangeText={setBase}
+        editable={!conLineas}
+        ayuda={conLineas ? 'Es la suma de las líneas.' : undefined}
         placeholder="0,00"
         keyboardType="decimal-pad"
         error={!baseValida && 'Introduce un importe válido.'}

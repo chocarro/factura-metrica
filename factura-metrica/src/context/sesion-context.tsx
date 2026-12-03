@@ -9,8 +9,9 @@ import {
   normalizarEmail,
 } from '@/services/auth';
 import { crearUsuariosDemo } from '@/services/demo';
+import { clientesDe, esTitular, puedeGestionar as permiso } from '@/services/equipo';
 import { cancelarRecordatorios } from '@/services/notificaciones';
-import type { DatosUsuario, Usuario } from '@/types/usuario';
+import type { DatosEmpleado, DatosUsuario, Usuario } from '@/types/usuario';
 
 /**
  * Autenticación y control de acceso por roles (RF-01) y CRUD de usuarios (RF-14).
@@ -32,6 +33,7 @@ interface SesionContextValue {
   registrarse: (datos: DatosUsuario, codigoAsesoria: string) => Resultado;
   cerrarSesion: () => void;
   crearCliente: (datos: DatosUsuario) => Resultado;
+  crearEmpleado: (datos: DatosEmpleado) => Resultado;
   actualizarUsuario: (id: string, datos: DatosUsuario) => Resultado;
   cambiarActivo: (id: string, activo: boolean) => void;
   cambiarRecordatorios: (activar: boolean) => void;
@@ -77,13 +79,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   /** Un gestor solo puede gestionar clientes de su propia asesoría (RNF-06). */
   function puedeGestionar(objetivo: Usuario) {
-    if (!usuario) return false;
-    if (usuario.id === objetivo.id) return true;
-    return (
-      usuario.rol === 'admin' &&
-      objetivo.rol === 'cliente' &&
-      objetivo.asesoriaId === usuario.asesoriaId
-    );
+    return usuario !== null && permiso(usuario, objetivo);
   }
 
   function aplicarDatos(base: Usuario, datos: DatosUsuario): Usuario {
@@ -123,7 +119,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     if (!encontrado || !(await comprobarContrasena(contrasena, encontrado.passwordHash))) {
       return 'El correo o la contraseña no son correctos.';
     }
-    if (!encontrado.activo) {
+    const empleador = usuarios.find((u) => u.id === encontrado.empleadorId);
+    if (!encontrado.activo || empleador?.activo === false) {
       return 'Tu cuenta está pausada. Contacta con tu asesoría para reactivarla.';
     }
     guardarSesion(encontrado.id);
@@ -148,6 +145,30 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
     const nuevo = await nuevoCliente(datos, usuario.asesoriaId, datos.gestorId || usuario.id);
     guardarUsuarios([...usuarios, nuevo]);
+    return null;
+  }
+
+  /** El empleado hereda los datos fiscales del autónomo: sus gastos son del negocio. */
+  async function crearEmpleado({ nombre, email, contrasena, puesto }: DatosEmpleado) {
+    if (!usuario || !esTitular(usuario)) return 'Solo el autónomo puede añadir empleados.';
+    if (nombre.trim().length < 2) return 'Escribe el nombre.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return 'El correo no es válido.';
+    if (contrasena.length < 8) return 'La contraseña necesita al menos 8 caracteres.';
+    if (emailEnUso(usuarios, email)) return 'Ya existe una cuenta con ese correo.';
+
+    const empleado: Usuario = {
+      ...usuario,
+      id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      empleadorId: usuario.id,
+      nombre: nombre.trim(),
+      email: normalizarEmail(email),
+      puesto: puesto?.trim() || undefined,
+      passwordHash: await cifrarContrasena(contrasena),
+      telefono: undefined,
+      recordatorios: false,
+      creadoEn: new Date().toISOString(),
+    };
+    guardarUsuarios([...usuarios, empleado]);
     return null;
   }
 
@@ -179,7 +200,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   function eliminarUsuario(id: string) {
     const objetivo = usuarios.find((u) => u.id === id);
     if (!objetivo || !puedeGestionar(objetivo)) return false;
-    guardarUsuarios(usuarios.filter((u) => u.id !== id));
+    guardarUsuarios(usuarios.filter((u) => u.id !== id && u.empleadorId !== id));
     if (id === usuario?.id) cerrarSesion();
     return true;
   }
@@ -199,6 +220,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
         registrarse,
         cerrarSesion,
         crearCliente,
+        crearEmpleado,
         actualizarUsuario,
         cambiarActivo,
         cambiarRecordatorios,
@@ -235,7 +257,7 @@ export function useUsuario() {
 export function useClientesAsesoria() {
   const { usuarios } = useSesion();
   const usuario = useUsuario();
-  return usuarios.filter((u) => u.rol === 'cliente' && u.asesoriaId === usuario.asesoriaId);
+  return clientesDe(usuarios, usuario.asesoriaId);
 }
 
 export function useGestoresAsesoria() {

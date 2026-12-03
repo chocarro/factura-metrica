@@ -50,6 +50,12 @@ El sistema evalúa automáticamente el comprobante según los criterios de la Ag
 * En la pestaña **Informes** puedes consultar el total deducible, el IVA soportado acumulado y el número de comprobantes listos por trimestre (1T a 4T).
 * La pantalla te muestra la cuenta atrás hasta el próximo plazo oficial de liquidación (modelos 303 y 130).
 
+### 2.5. Líneas de una factura
+En **Revisión** o al editar un gasto puedes detallar los conceptos (concepto, cantidad y precio unitario). La base imponible pasa a ser la suma de las líneas y se aplica el tipo de IVA de la factura. El detalle es opcional: un ticket simplificado puede no tenerlo.
+
+### 2.6. Empleados
+En **Perfil → Mis empleados** el autónomo da de alta a una persona con nombre, correo, contraseña y puesto. El empleado entra con su cuenta y los gastos que sube quedan a nombre del autónomo. Quitar al empleado borra su acceso, no sus gastos.
+
 ---
 
 ## 3. Guía para el Gestor Contable (Rol Asesoría)
@@ -71,3 +77,7 @@ El sistema evalúa automáticamente el comprobante según los criterios de la Ag
    * **CSV (Excel):** Formateado con delimitador `;` y coma decimal en UTF-8 con BOM.
    * **JSON:** Para integración directa mediante API REST con ERPs del despacho.
 3. El archivo generado incluye NIF del cliente, NIF del emisor, cuenta del PGC, bases, cuotas e importe total, listo para volcar los asientos contables en un clic.
+4. Solo salen los gastos en verde (sin incidencias o aprobados por el gestor).
+
+### 3.4. Teléfonos de la asesoría
+En **Perfil → Teléfonos de la asesoría** el gestor añade o quita números. La asesoría puede tener varios y sus clientes los ven en su perfil.

@@ -1,6 +1,7 @@
 import json
 import re
-from typing import List, Tuple
+from abc import ABC, abstractmethod
+from typing import List
 from app.models.entities import Gasto
 from app.schemas.exportacion import AsientoExportado
 
@@ -41,33 +42,11 @@ COLUMNAS = [
 ]
 
 
-def calcular_deducibilidad(gasto: Gasto) -> Tuple[float, float]:
-    """Calcula la base deducible de IRPF y la cuota de IVA deducible."""
-    if gasto.estado_semaforo == "rojo" or gasto.categoria == "multas":
-        return 0.0, 0.0
-
-    pct_iva = 1.0
-
-    # Combustible: IVA al 50 % (presunción de afectación). La base de IRPF se computa entera,
-    # suponiendo vehículo afecto en exclusiva (misma regla que la app y su guía).
-    if gasto.categoria == "combustible":
-        pct_iva = 0.5
-    elif gasto.categoria == "restauracion":
-        # Límite manutención España (art. 30.5 LIRPF) 26.67 €/día
-        base_limite = min(gasto.base_imponible, 26.67)
-        iva_ded = round((base_limite * gasto.tipo_iva) / 100.0, 2)
-        return round(base_limite, 2), iva_ded
-
-    base_deducible = round(gasto.base_imponible, 2)
-    iva_deducible = round(gasto.cuota_iva * pct_iva, 2)
-    return base_deducible, iva_deducible
-
-
 def convertir_gastos_a_asientos(gastos: List[Gasto]) -> List[AsientoExportado]:
     """Transforma las entidades Gasto en asientos contables normalizados."""
     asientos: List[AsientoExportado] = []
     for g in gastos:
-        base_ded, iva_ded = calcular_deducibilidad(g)
+        base_ded, iva_ded = g.deducibilidad()
         nombre_cliente = ""
         nif_cliente = ""
         if g.cliente:
@@ -99,38 +78,53 @@ def convertir_gastos_a_asientos(gastos: List[Gasto]) -> List[AsientoExportado]:
     return asientos
 
 
-def generar_csv(asientos: List[AsientoExportado]) -> str:
-    """Genera archivo CSV compatible con Excel y ERPs españoles (delimitador ';', coma decimal y BOM UTF-8)."""
-    def formatear_celda(valor) -> str:
-        if isinstance(valor, float):
-            texto = f"{valor:.2f}".replace(".", ",")
-        else:
-            texto = str(valor)
+class GeneradorExportacion(ABC):
+    """Patrón Strategy: un generador por formato de salida (RF-11)."""
+
+    extension: str
+    media_type: str
+
+    @abstractmethod
+    def generar(self, asientos: List[AsientoExportado], metadatos: dict) -> str:
+        """Convierte los asientos en el contenido del fichero."""
+
+
+class GeneradorCsv(GeneradorExportacion):
+    """CSV para Excel y programas contables españoles: separador ';', coma decimal y BOM UTF-8."""
+
+    extension = "csv"
+    media_type = "text/csv; charset=utf-8"
+
+    def generar(self, asientos, metadatos):
+        cabecera = ";".join(titulo for _, titulo in COLUMNAS)
+        filas = [
+            ";".join(str(getattr(a, clave)) if clave == "tipoIva" else self._celda(getattr(a, clave))
+                     for clave, _ in COLUMNAS)
+            for a in asientos
+        ]
+        return "\ufeff" + "\r\n".join([cabecera] + filas)
+
+    @staticmethod
+    def _celda(valor) -> str:
+        texto = f"{valor:.2f}".replace(".", ",") if isinstance(valor, float) else str(valor)
         if re.search(r'[;"\n\r]', texto):
             escapado = texto.replace('"', '""')
             return f'"{escapado}"'
         return texto
 
-    cabecera = ";".join(titulo for _, titulo in COLUMNAS)
-    filas = []
-    for a in asientos:
-        fila = []
-        for clave, _ in COLUMNAS:
-            val = getattr(a, clave)
-            if clave == "tipoIva":
-                fila.append(str(val))
-            else:
-                fila.append(formatear_celda(val))
-        filas.append(";".join(fila))
 
-    # \ufeff es el Byte Order Mark (BOM) UTF-8
-    return "\ufeff" + "\r\n".join([cabecera] + filas)
+class GeneradorJson(GeneradorExportacion):
+    extension = "json"
+    media_type = "application/json; charset=utf-8"
+
+    def generar(self, asientos, metadatos):
+        data = {**metadatos, "asientos": [a.model_dump() for a in asientos]}
+        return json.dumps(data, indent=2, ensure_ascii=False)
 
 
-def generar_json(asientos: List[AsientoExportado], metadatos: dict) -> str:
-    """Genera representación JSON para consumo de ERPs por API."""
-    data = {
-        **metadatos,
-        "asientos": [a.model_dump() for a in asientos],
-    }
-    return json.dumps(data, indent=2, ensure_ascii=False)
+GENERADORES = {"CSV": GeneradorCsv, "JSON": GeneradorJson}
+
+
+def crear_generador(formato: str) -> GeneradorExportacion:
+    """Fábrica: los formatos sin generador propio salen en CSV."""
+    return GENERADORES.get(formato.upper(), GeneradorCsv)()

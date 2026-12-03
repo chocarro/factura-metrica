@@ -3,17 +3,20 @@ import { Alert, Platform, StyleSheet, Switch, View } from 'react-native';
 
 import { Boton } from '@/components/boton';
 import { CabeceraUsuario } from '@/components/cabecera-usuario';
+import { Empleados } from '@/components/empleados';
 import { EnlaceFila } from '@/components/enlace-fila';
 import { FilaDato } from '@/components/fila-dato';
 import { Icono } from '@/components/icono';
 import { Pantalla } from '@/components/pantalla';
 import { Tarjeta } from '@/components/tarjeta';
+import { TelefonosAsesoria } from '@/components/telefonos-asesoria';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useGastosVisibles } from '@/context/gastos-context';
 import { useSesion, useUsuario } from '@/context/sesion-context';
 import { useTheme } from '@/hooks/use-theme';
 import { obtenerAsesoria } from '@/services/asesorias';
+import { esTitular } from '@/services/equipo';
 import { cancelarRecordatorios, programarRecordatorios } from '@/services/notificaciones';
 import { confirmar } from '@/utils/confirmar';
 
@@ -56,11 +59,18 @@ export default function PerfilScreen() {
           <FilaDato etiqueta="Domicilio" valor={usuario.domicilioFiscal} />
         )}
         <FilaDato etiqueta="Comprobantes guardados" valor={String(gastos.length)} />
-        <Boton
-          titulo="Editar mis datos"
-          variante="contorno"
-          onPress={() => router.push('/cuenta')}
-        />
+        {esTitular(usuario) ? (
+          <Boton
+            titulo="Editar mis datos"
+            variante="contorno"
+            onPress={() => router.push('/cuenta')}
+          />
+        ) : (
+          <ThemedText type="small" themeColor="textSecondary">
+            Trabajas para {usuarios.find((u) => u.id === usuario.empleadorId)?.nombre}. Los gastos
+            que subas se registran a su nombre.
+          </ThemedText>
+        )}
       </Tarjeta>
 
       <Tarjeta>
@@ -69,11 +79,15 @@ export default function PerfilScreen() {
           <View style={styles.flex}>
             <ThemedText type="smallBold">{asesoria?.razonSocial}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {gestor ? `Tu gestor: ${gestor.nombre}` : 'Tu asesoría'} · {asesoria?.telefono}
+              {gestor ? `Tu gestor: ${gestor.nombre}` : 'Tu asesoría'}
             </ThemedText>
           </View>
         </View>
       </Tarjeta>
+
+      {asesoria && <TelefonosAsesoria asesoria={asesoria} />}
+
+      {esTitular(usuario) && <Empleados />}
 
       <Tarjeta>
         <View style={styles.fila}>
