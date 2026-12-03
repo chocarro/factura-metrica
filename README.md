@@ -12,7 +12,7 @@ Proyecto Intermodular · 2º de Desarrollo de Aplicaciones Multiplataforma (DAM)
 |---|---|
 | App Expo (autónomo y gestor) | Funciona sola, con datos de prueba guardados en el dispositivo |
 | API FastAPI | Autenticación, gastos, clientes, OCR y exportación |
-| Base de datos | 9 tablas, scripts SQL y datos de prueba |
+| Base de datos | 12 tablas y una vista, scripts SQL y datos de prueba |
 | Conexión app ↔ API | **Pendiente.** Solo el OCR puede usar la API (opcional); sin configurarla, el OCR es simulado |
 
 ## Estructura del repositorio

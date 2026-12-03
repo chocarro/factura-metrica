@@ -22,7 +22,6 @@ def poblar_datos_prueba(db: Session):
     asesoria_albarregas = db.query(Asesoria).filter(Asesoria.cif == "B06123456").first()
     if not asesoria_albarregas:
         asesoria_albarregas = Asesoria(
-            id="ase-albarregas-01",
             cif="B06123456",
             razon_social="Asesoría Albarregas S.L.",
             email_contacto="contacto@albarregas.test",
@@ -35,7 +34,6 @@ def poblar_datos_prueba(db: Session):
     gestoria_emerita = db.query(Asesoria).filter(Asesoria.cif == "B06654321").first()
     if not gestoria_emerita:
         gestoria_emerita = Asesoria(
-            id="ase-emerita-02",
             cif="B06654321",
             razon_social="Gestoría Emérita S.L.",
             email_contacto="info@emerita.test",

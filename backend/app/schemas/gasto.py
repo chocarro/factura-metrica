@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.comprobante import CategoriaEnum, TipoDocumentoEnum
 
@@ -26,6 +26,18 @@ class RevisionCreate(BaseModel):
     cuentaPgcRectificada: Optional[str] = Field(None, description="Subcuenta rectificada si aplica")
 
 
+class LineaCreate(BaseModel):
+    descripcion: str = Field(..., min_length=1, max_length=200)
+    cantidad: float = Field(1, gt=0)
+    precioUnitario: float
+    tipoIva: int = 21
+
+
+class LineaResponse(LineaCreate):
+    numero: int
+    importe: float
+
+
 class GastoCreate(BaseModel):
     clienteId: str
     asesoriaId: str
@@ -42,6 +54,7 @@ class GastoCreate(BaseModel):
     tipoDocumento: TipoDocumentoEnum = TipoDocumentoEnum.ticket
     hashSha256: Optional[str] = None
     urlDocumento: Optional[str] = None
+    lineas: List[LineaCreate] = []
 
 
 class GastoUpdate(BaseModel):
@@ -78,6 +91,7 @@ class GastoResponse(BaseModel):
     hashSha256: Optional[str] = None
     urlDocumento: Optional[str] = None
     justificacion: Optional[JustificacionResponse] = None
+    lineas: List[LineaResponse] = []
     createdAt: str
 
     model_config = ConfigDict(from_attributes=True)

@@ -14,6 +14,7 @@ from app.services.exportacion_engine import calcular_deducibilidad
 TABLAS_DEL_DIAGRAMA = {
     "asesorias", "usuarios", "clientes_autonomos", "cuentas_pgc", "categorias_gasto",
     "gastos", "justificaciones_fiscales", "revisiones_gestor", "exportaciones_contables",
+    "telefonos_asesoria", "empleados_cliente", "lineas_gasto",
 }
 
 
