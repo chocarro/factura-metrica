@@ -70,6 +70,9 @@ La base de datos de Docker empieza vacía. Para poder iniciar sesión, carga los
 curl -X POST http://localhost:8000/api/v1/demo/poblar
 ```
 
+Sin token solo funciona mientras la base esté vacía. El resto de endpoints con datos piden el token del
+login (`Authorization: Bearer <token>`; en Swagger, campo `authorization` con `Bearer <token>`).
+
 ## Probar
 
 ```bash
