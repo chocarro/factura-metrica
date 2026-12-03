@@ -45,7 +45,6 @@ def cargar_catalogos(db: Session) -> None:
     for codigo, (descripcion, tipo, cuenta_iva) in CUENTAS_PGC.items():
         if not db.get(CuentaPgc, codigo):
             db.add(CuentaPgc(
-                id=codigo,
                 codigo=codigo,
                 descripcion=descripcion,
                 tipo_cuenta=tipo,
@@ -56,7 +55,6 @@ def cargar_catalogos(db: Session) -> None:
     for nombre, (descripcion, cuenta, finde, manutencion, no_afecto, irpf, iva) in CATEGORIAS_GASTO.items():
         if not db.get(CategoriaGasto, nombre):
             db.add(CategoriaGasto(
-                id=nombre,
                 nombre=nombre,
                 descripcion=descripcion,
                 cuenta_pgc_defecto_id=cuenta,

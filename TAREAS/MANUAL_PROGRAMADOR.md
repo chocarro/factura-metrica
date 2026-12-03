@@ -68,8 +68,8 @@ FacturaMétrica está construida bajo una **Arquitectura en Capas Desacopladas (
   * `exportar_sql.py`: Genera los scripts de `database/`.
   * `session.py`: Fábrica de conexiones y generador de sesiones (`get_db`).
   * `seed.py`: Poblamiento inicial de la base de datos con el entorno oficial de pruebas para el tribunal.
-* `app/models/entities.py`: Modelos ORM de las nueve tablas del diagrama relacional (ver `database/README.md`):
-  * `Asesoria`, `Usuario`, `ClienteAutonomo`, `CuentaPgc`, `CategoriaGasto`, `Gasto`, `JustificacionFiscal`, `RevisionGestor`, `ExportacionContable`.
+* `app/models/entities.py`: Modelos ORM de las doce tablas del diagrama relacional (ver `database/README.md`):
+  * `Asesoria`, `Usuario`, `ClienteAutonomo`, `CuentaPgc`, `CategoriaGasto`, `Gasto`, `JustificacionFiscal`, `RevisionGestor`, `ExportacionContable`, `TelefonoAsesoria`, `EmpleadoCliente`, `LineaGasto`.
 * `app/schemas/`:
   * `auth.py`: Modelos de autenticación (`LoginRequest`, `TokenResponse`, `RegistroRequest`, `UsuarioResponse`, `AsesoriaResponse`).
   * `comprobante.py`: Extracción y evaluación preventiva (`DatosExtraidosResponse`, `EvaluacionFiscalResponse`).
@@ -104,5 +104,6 @@ FacturaMétrica está construida bajo una **Arquitectura en Capas Desacopladas (
   * `test_exportaciones.py`: Generación de ficheros CSV normalizados, JSON y descarga directa.
   * `test_gastos_crud.py`: Ciclo de vida completo del comprobante (alta, revisión del gestor, borrado).
   * `test_esquema.py`: Tablas, claves ajenas y script SQL al día.
+  * `test_modelo_revisado.py`: Claves naturales, teléfonos, empleados, líneas de factura, trimestre calculado y correo único.
   * `test_models.py`: Creación del modelo relacional en SQLite en memoria.
-  * *Resultado:* **22 pruebas aprobadas (100%)**.
+  * *Resultado:* **29 pruebas aprobadas (100%)**.
