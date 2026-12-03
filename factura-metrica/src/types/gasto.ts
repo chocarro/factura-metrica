@@ -22,6 +22,13 @@ export type Categoria =
 /** Ticket fotografiado o documento importado (RF-02 / RF-03). */
 export type TipoDocumento = 'ticket' | 'factura_pdf' | 'factura_imagen';
 
+/** Concepto de una factura con detalle (RF-15). */
+export interface LineaFactura {
+  descripcion: string;
+  cantidad: number;
+  precioUnitario: number;
+}
+
 /** Datos que devuelve el motor OCR al analizar un comprobante (RF-04). */
 export interface DatosExtraidos {
   /** Fecha y hora de emisión en ISO 8601. */
@@ -36,6 +43,8 @@ export interface DatosExtraidos {
   total: number;
   categoria: Categoria;
   tipoDocumento: TipoDocumento;
+  /** Un ticket simplificado puede no tener detalle. */
+  lineas?: LineaFactura[];
 }
 
 /** Respuesta del autónomo al Asesor Fiscal Virtual (RF-06). */

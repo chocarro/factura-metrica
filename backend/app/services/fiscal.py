@@ -1,4 +1,5 @@
 import re
+from abc import ABC, abstractmethod
 from datetime import date, datetime
 from typing import Optional, Tuple
 from app.schemas.comprobante import CategoriaEnum, DatosExtraidosResponse, EvaluacionFiscalResponse
@@ -75,68 +76,97 @@ def es_nif_valido(valor: Optional[str]) -> bool:
     return bool(re.match(r"^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$", nif))
 
 
-def evaluar_gasto(datos: DatosExtraidosResponse) -> EvaluacionFiscalResponse:
-    cuenta_pgc = CUENTAS_PGC.get(datos.categoria, "629")
+def momento(datos: DatosExtraidosResponse) -> datetime:
     try:
-        dt = datetime.fromisoformat(datos.fechaEmision.replace("Z", "+00:00"))
-        d_date = dt.date()
+        return datetime.fromisoformat(datos.fechaEmision.replace("Z", "+00:00"))
     except Exception:
-        d_date = date.today()
-        dt = datetime.now()
+        return datetime.now()
 
-    # 1. Error de lectura
-    if not datos.nifEmisor or not es_nif_valido(datos.nifEmisor) or datos.total <= 0:
-        return EvaluacionFiscalResponse(
-            semaforo="amarillo",
-            cuentaPgc=cuenta_pgc,
-            motivoRiesgo="Error de lectura: no se ha podido leer un NIF válido del emisor o el importe.",
-            preguntaAsesor="No encuentro el NIF del establecimiento. Corrige los datos si puedes y descríbenos la actividad.",
-        )
 
-    # 2. No afecto a la actividad (rojo)
-    if datos.categoria in (CategoriaEnum.multas, CategoriaEnum.consumo_personal):
-        motivo = (
-            "Las multas y sanciones no son gasto deducible (art. 15 LIS)."
-            if datos.categoria == CategoriaEnum.multas
-            else "Los gastos de consumo personal no están afectos a la actividad y no son deducibles."
-        )
-        return EvaluacionFiscalResponse(
-            semaforo="rojo",
-            cuentaPgc=cuenta_pgc,
-            motivoRiesgo=motivo,
-        )
-
-    # 3. Fin de semana o festivo nacional
-    es_fin_de_semana = dt.weekday() in (5, 6)
-    if es_fin_de_semana or es_festivo_nacional(d_date):
-        cuando = "en fin de semana" if es_fin_de_semana else "en un día festivo"
-        return EvaluacionFiscalResponse(
-            semaforo="amarillo",
-            cuentaPgc=cuenta_pgc,
-            motivoRiesgo=f"Riesgo de fin de semana: gasto realizado {cuando}. La AEAT exige acreditar la correlación con la actividad.",
-            preguntaAsesor=f"Detectamos este gasto {cuando}. ¿Con qué cliente o motivo profesional se realizó?",
-        )
-
-    # 4. Exceso de manutención
-    if datos.categoria == CategoriaEnum.restauracion and datos.total > LIMITE_MANUTENCION_DIA:
-        return EvaluacionFiscalResponse(
-            semaforo="amarillo",
-            cuentaPgc=cuenta_pgc,
-            motivoRiesgo=f"Exceso de manutención: supera el límite de {LIMITE_MANUTENCION_DIA} €/día sin pernocta.",
-            preguntaAsesor="Esta comida supera el límite diario de manutención. ¿Fue una reunión con clientes o proveedores?",
-        )
-
-    # 5. Falta NIF del receptor en tickets de más de 400 €
-    if not datos.nifReceptor and datos.total > LIMITE_FACTURA_SIMPLIFICADA:
-        return EvaluacionFiscalResponse(
-            semaforo="amarillo",
-            cuentaPgc=cuenta_pgc,
-            motivoRiesgo=f"Falta NIF del receptor: un ticket de más de {LIMITE_FACTURA_SIMPLIFICADA} € requiere factura completa nominativa.",
-            preguntaAsesor="Este importe requiere factura completa con tu NIF. Solicítala al proveedor y cuéntanos el motivo.",
-        )
-
-    # 6. Deducible sin incidencias
+def aviso(semaforo: str, datos: DatosExtraidosResponse, motivo: str, pregunta: Optional[str] = None) -> EvaluacionFiscalResponse:
     return EvaluacionFiscalResponse(
-        semaforo="verde",
-        cuentaPgc=cuenta_pgc,
+        semaforo=semaforo,
+        cuentaPgc=CUENTAS_PGC.get(datos.categoria, "629"),
+        motivoRiesgo=motivo,
+        preguntaAsesor=pregunta,
     )
+
+
+class ReglaFiscal(ABC):
+    """Patrón Strategy: cada regla decide por sí sola si el gasto tiene un problema (RF-05 / RF-07)."""
+
+    @abstractmethod
+    def evaluar(self, datos: DatosExtraidosResponse) -> Optional[EvaluacionFiscalResponse]:
+        """Devuelve el aviso, o None si la regla no tiene nada que decir."""
+
+
+class ReglaErrorLectura(ReglaFiscal):
+    def evaluar(self, datos):
+        if datos.nifEmisor and es_nif_valido(datos.nifEmisor) and datos.total > 0:
+            return None
+        return aviso(
+            "amarillo", datos,
+            "Error de lectura: no se ha podido leer un NIF válido del emisor o el importe.",
+            "No encuentro el NIF del establecimiento. Corrige los datos si puedes y descríbenos la actividad.",
+        )
+
+
+class ReglaNoAfecto(ReglaFiscal):
+    MOTIVOS = {
+        CategoriaEnum.multas: "Las multas y sanciones no son gasto deducible (art. 15 LIS).",
+        CategoriaEnum.consumo_personal: "Los gastos de consumo personal no están afectos a la actividad y no son deducibles.",
+    }
+
+    def evaluar(self, datos):
+        motivo = self.MOTIVOS.get(datos.categoria)
+        return aviso("rojo", datos, motivo) if motivo else None
+
+
+class ReglaFinDeSemana(ReglaFiscal):
+    def evaluar(self, datos):
+        dt = momento(datos)
+        es_fin_de_semana = dt.weekday() in (5, 6)
+        if not es_fin_de_semana and not es_festivo_nacional(dt.date()):
+            return None
+        cuando = "en fin de semana" if es_fin_de_semana else "en un día festivo"
+        return aviso(
+            "amarillo", datos,
+            f"Riesgo de fin de semana: gasto realizado {cuando}. La AEAT exige acreditar la correlación con la actividad.",
+            f"Detectamos este gasto {cuando}. ¿Con qué cliente o motivo profesional se realizó?",
+        )
+
+
+class ReglaManutencion(ReglaFiscal):
+    def evaluar(self, datos):
+        if datos.categoria != CategoriaEnum.restauracion or datos.total <= LIMITE_MANUTENCION_DIA:
+            return None
+        return aviso(
+            "amarillo", datos,
+            f"Exceso de manutención: supera el límite de {LIMITE_MANUTENCION_DIA} €/día sin pernocta.",
+            "Esta comida supera el límite diario de manutención. ¿Fue una reunión con clientes o proveedores?",
+        )
+
+
+class ReglaNifReceptor(ReglaFiscal):
+    def evaluar(self, datos):
+        if datos.nifReceptor or datos.total <= LIMITE_FACTURA_SIMPLIFICADA:
+            return None
+        return aviso(
+            "amarillo", datos,
+            f"Falta NIF del receptor: un ticket de más de {LIMITE_FACTURA_SIMPLIFICADA} € requiere factura completa nominativa.",
+            "Este importe requiere factura completa con tu NIF. Solicítala al proveedor y cuéntanos el motivo.",
+        )
+
+
+# El orden es la prioridad: gana la primera regla que avisa.
+REGLAS: tuple[ReglaFiscal, ...] = (
+    ReglaErrorLectura(), ReglaNoAfecto(), ReglaFinDeSemana(), ReglaManutencion(), ReglaNifReceptor(),
+)
+
+
+def evaluar_gasto(datos: DatosExtraidosResponse) -> EvaluacionFiscalResponse:
+    for regla in REGLAS:
+        resultado = regla.evaluar(datos)
+        if resultado:
+            return resultado
+    return EvaluacionFiscalResponse(semaforo="verde", cuentaPgc=CUENTAS_PGC.get(datos.categoria, "629"))

@@ -38,7 +38,7 @@ Guía completa para la configuración del entorno de desarrollo, ejecución loca
 
 5. **Ejecución de pruebas y verificación de código:**
    ```bash
-   npm test          # Ejecuta los 69 tests unitarios en Jest
+   npm test          # Ejecuta los 84 tests unitarios en Jest
    npm run typecheck # Verificación estricta de TypeScript
    npm run lint      # Análisis estático de código con ESLint
    ```
@@ -89,7 +89,7 @@ Para desplegar simultáneamente el backend FastAPI y el motor PostgreSQL:
    docker compose up -d --build
    ```
 
-   La base de datos empieza vacía: carga los datos de prueba con `curl -X POST http://localhost:8000/api/v1/demo/poblar` (o desde Swagger).
+   La base de datos empieza vacía: carga los datos de prueba con `curl -X POST http://localhost:8000/api/v1/demo/poblar` (o desde Swagger). Sin token solo funciona mientras la base esté vacía.
 
 2. Servicios levantados:
    * **Backend FastAPI:** [http://localhost:8000](http://localhost:8000)

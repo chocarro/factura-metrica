@@ -12,6 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useSesion } from '@/context/sesion-context';
 import { useTheme } from '@/hooks/use-theme';
 import { COLOR_ESTADO, estadoDe, ivaDeducible } from '@/services/estado-gasto';
+import { importeLinea } from '@/services/lineas';
 import type { Gasto } from '@/types/gasto';
 import { formatearFecha, formatearFechaHora, formatearImporte } from '@/utils/formato';
 
@@ -87,6 +88,19 @@ export function DetalleGasto({ gasto }: { gasto: Gasto }) {
         />
         <FilaDato etiqueta="Total" valor={formatearImporte(gasto.total)} />
       </Tarjeta>
+
+      {gasto.lineas && (
+        <Tarjeta>
+          <ThemedText type="smallBold">Detalle de la factura</ThemedText>
+          {gasto.lineas.map((linea, i) => (
+            <FilaDato
+              key={`${i}-${linea.descripcion}`}
+              etiqueta={`${linea.cantidad} × ${linea.descripcion}`}
+              valor={formatearImporte(importeLinea(linea))}
+            />
+          ))}
+        </Tarjeta>
+      )}
 
       {gasto.justificacion && (
         <Tarjeta>

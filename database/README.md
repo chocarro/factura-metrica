@@ -61,7 +61,7 @@ Usuarios de prueba: `laura.gestora@facturametrica.test` / `Gestor2026!` y
 - Una factura puede tener líneas (`lineas_gasto`); un ticket simplificado puede no tener ninguna.
 - Los `ENUM` del diagrama se implementan como `VARCHAR` con restricción `CHECK` (igual en PostgreSQL y SQLite).
 - `fecha_emision` guarda fecha y hora.
-- `revisiones_gestor.gestor_id` admite `NULL` hasta que el endpoint de revisión exija iniciar sesión.
+- `revisiones_gestor.gestor_id` admite `NULL` para conservar la revisión si se borra la cuenta del gestor.
 
 ## Si tenías una base de datos anterior
 

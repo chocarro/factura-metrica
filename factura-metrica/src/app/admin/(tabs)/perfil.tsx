@@ -6,6 +6,7 @@ import { EnlaceFila } from '@/components/enlace-fila';
 import { FilaDato } from '@/components/fila-dato';
 import { Pantalla } from '@/components/pantalla';
 import { Tarjeta } from '@/components/tarjeta';
+import { olvidarTelefonos, TelefonosAsesoria } from '@/components/telefonos-asesoria';
 import { ThemedText } from '@/components/themed-text';
 import { useGastos } from '@/context/gastos-context';
 import { useGestoresAsesoria, useSesion, useUsuario } from '@/context/sesion-context';
@@ -27,7 +28,6 @@ export default function PerfilGestorScreen() {
       <Tarjeta>
         <ThemedText type="smallBold">{asesoria?.razonSocial}</ThemedText>
         <FilaDato etiqueta="CIF" valor={asesoria?.cif ?? ''} />
-        <FilaDato etiqueta="Teléfono" valor={asesoria?.telefono ?? ''} />
         <FilaDato etiqueta="Correo" valor={asesoria?.emailContacto ?? ''} />
         <FilaDato
           etiqueta="Plan"
@@ -38,6 +38,8 @@ export default function PerfilGestorScreen() {
           Comparte el código con tus clientes para que se den de alta en la app.
         </ThemedText>
       </Tarjeta>
+
+      {asesoria && <TelefonosAsesoria asesoria={asesoria} editable />}
 
       <Tarjeta>
         <ThemedText type="smallBold">Equipo de la asesoría</ThemedText>
@@ -64,6 +66,7 @@ export default function PerfilGestorScreen() {
               () => {
                 restablecerGastos();
                 restablecerUsuarios();
+                olvidarTelefonos(usuario.asesoriaId);
               },
             )
           }

@@ -5,6 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.security import crear_access_token
 from app.db.base import Base
 from app.db.session import get_db
 from app.models.entities import Asesoria, ClienteAutonomo, Gasto, Usuario
@@ -100,6 +101,8 @@ def export_client():
             estado_semaforo="rojo",
         )
         db.add_all([g1, g2, g3])
+        db.add(Usuario(id="usr-gestor-exp", asesoria_id=asesoria.id, email="gestor.exp@test.com",
+                       password_hash="dummy", rol="ADMIN", nombre="Gema"))
         db.commit()
 
     def override_get_db():
@@ -110,7 +113,7 @@ def export_client():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
-    client = TestClient(app)
+    client = TestClient(app, headers={"Authorization": f"Bearer {crear_access_token({'sub': 'usr-gestor-exp'})}"})
 
     yield client
 
@@ -132,8 +135,8 @@ def test_crear_exportacion_csv(export_client):
     assert data["formato"] == "CSV"
     assert data["trimestre"] == 4
     assert data["anio"] == 2026
-    # g1 y g2 deben incluirse, g3 (rojo) excluido
-    assert data["numAsientos"] == 2
+    # Solo g1: g2 (amarillo sin aprobar) y g3 (rojo) quedan fuera
+    assert data["numAsientos"] == 1
     assert "contenido" in data
     # Comprobar que incluye cabecera con separador ';' y BOM UTF-8
     assert "Fecha;NIF cliente;Cliente;NIF emisor" in data["contenido"]
@@ -152,9 +155,9 @@ def test_crear_exportacion_json(export_client):
     assert response.status_code == 201
     data = response.json()
     assert data["formato"] == "JSON"
-    assert data["numAsientos"] == 2
+    assert data["numAsientos"] == 1
     assert "asientos" in data
-    assert len(data["asientos"]) == 2
+    assert len(data["asientos"]) == 1
 
 
 def test_listar_exportaciones(export_client):

@@ -1,43 +1,13 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.security import (
-    crear_access_token,
-    decodificar_access_token,
-    hash_password,
-    verify_password,
-)
+from app.api.v1.dependencias import obtener_usuario_actual
+from app.core.security import crear_access_token, hash_password
 from app.db.session import get_db
 from app.models.entities import Asesoria, ClienteAutonomo, Usuario
 from app.schemas.auth import LoginRequest, RegistroRequest, TokenResponse, UsuarioResponse
 
 router = APIRouter()
-
-
-def obtener_usuario_actual(
-    authorization: str = Header(..., description="Bearer <token>"),
-    db: Session = Depends(get_db),
-) -> Usuario:
-    """Dependencia FastAPI para extraer y verificar el usuario autenticado."""
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Encabezado de autorización inválido",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    token = authorization.split(" ")[1]
-    payload = decodificar_access_token(token)
-    if not payload or "sub" not in payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido o expirado",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    usuario_id = payload["sub"]
-    usuario = db.query(Usuario).filter(Usuario.id == usuario_id).first()
-    if not usuario or not usuario.activo:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado o inactivo")
-    return usuario
 
 
 @router.post("/auth/login", response_model=TokenResponse)
@@ -48,15 +18,13 @@ def login(login_in: LoginRequest, db: Session = Depends(get_db)):
     if not usuario:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales incorrectas")
 
-    if not verify_password(login_in.password, usuario.password_hash):
+    if not usuario.comprobar_contrasena(login_in.password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales incorrectas")
 
     if not usuario.activo:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Esta cuenta se encuentra pausada o desactivada")
 
-    cliente_id = None
-    if usuario.perfil_autonomo:
-        cliente_id = usuario.perfil_autonomo.id
+    cliente_id = usuario.cliente_titular_id
 
     token = crear_access_token(
         data={

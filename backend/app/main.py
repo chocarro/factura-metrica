@@ -1,11 +1,16 @@
-from fastapi import FastAPI
+from typing import Optional
+
+from fastapi import Depends, FastAPI, Header
+from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
+from app.api.v1.dependencias import obtener_usuario_actual, solo_gestor
 from app.api.v1.endpoints import asesorias, auth, clientes, exportaciones, gastos, ocr
 from app.db.base import Base
-from app.db.session import engine, SessionLocal
+from app.db.session import engine, get_db, SessionLocal
 from app.db.catalogos import cargar_catalogos
 import app.models  # noqa: F401
+from app.models import Usuario
 
 # Inicializar tablas de la base de datos
 Base.metadata.create_all(bind=engine)
@@ -48,9 +53,10 @@ def health_check():
 
 
 @app.post(f"{settings.API_V1_STR}/demo/poblar", tags=["Demostración"])
-def poblar_datos_demo():
-    """Puebla o restablece los datos oficiales de prueba en la base de datos para el tribunal."""
+def poblar_datos_demo(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)):
+    """Carga los datos de prueba. Con la base vacía no pide token; después, solo un gestor."""
     from app.db.seed import poblar_datos_prueba
-    with SessionLocal() as session:
-        poblar_datos_prueba(session)
+    if db.query(Usuario).first():
+        solo_gestor(obtener_usuario_actual(authorization, db))
+    poblar_datos_prueba(db)
     return {"status": "ok", "message": "Datos de prueba inicializados correctamente"}

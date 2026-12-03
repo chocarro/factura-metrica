@@ -4,6 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.security import crear_access_token
 from app.main import app as fastapi_app
 from app.db.base import Base
 from app.db.session import get_db
@@ -53,6 +54,11 @@ def client_and_ids():
     session.add(usuario)
     session.commit()
     session.refresh(usuario)
+
+    gestor = Usuario(asesoria_id=asesoria.id, email="gestor@test.com", password_hash="fakehash", rol="ASESOR", nombre="Gema")
+    session.add(gestor)
+    session.commit()
+    test_client.headers["Authorization"] = f"Bearer {crear_access_token({'sub': gestor.id})}"
 
     asesoria_id = asesoria.id
     usuario_id = usuario.id
