@@ -1,4 +1,4 @@
-Repositorio chocarro/factura-metrica, código del commit c8f8f7c, ejecutado el 02/12/2026
+Repositorio chocarro/factura-metrica, código del commit 817a2e1, ejecutado el 03/12/2026
 cd backend && python -m pytest -v
 
 ============================= test session starts =============================
@@ -7,29 +7,36 @@ cachedir: .pytest_cache
 rootdir: repo\backend
 configfile: pytest.ini
 plugins: anyio-4.13.0
-collecting ... collected 22 items
+collecting ... collected 29 items
 
-tests/test_api.py::test_health_check PASSED                              [  4%]
-tests/test_api.py::test_ocr_endpoint_dummy PASSED                        [  9%]
-tests/test_api.py::test_evaluar_gasto_laborable PASSED                   [ 13%]
-tests/test_api.py::test_evaluar_gasto_multa PASSED                       [ 18%]
-tests/test_api.py::test_poblar_datos_demo_endpoint PASSED                [ 22%]
-tests/test_auth.py::test_login_gestora_exitoso PASSED                    [ 27%]
-tests/test_auth.py::test_login_credenciales_invalidas PASSED             [ 31%]
-tests/test_auth.py::test_login_usuario_pausado PASSED                    [ 36%]
-tests/test_auth.py::test_verificar_codigo_invitacion_valido PASSED       [ 40%]
-tests/test_auth.py::test_verificar_codigo_invitacion_invalido PASSED     [ 45%]
-tests/test_auth.py::test_registro_nuevo_autonomo PASSED                  [ 50%]
-tests/test_esquema.py::test_tablas_iguales_a_las_del_diagrama_relacional PASSED [ 54%]
-tests/test_esquema.py::test_datos_de_prueba_cumplen_las_claves_ajenas PASSED [ 59%]
-tests/test_esquema.py::test_se_rechaza_una_categoria_inexistente PASSED  [ 63%]
-tests/test_esquema.py::test_el_script_sql_esta_al_dia PASSED             [ 68%]
-tests/test_esquema.py::test_combustible_deduce_el_irpf_entero_y_la_mitad_del_iva PASSED [ 72%]
-tests/test_exportaciones.py::test_crear_exportacion_csv PASSED           [ 77%]
-tests/test_exportaciones.py::test_crear_exportacion_json PASSED          [ 81%]
-tests/test_exportaciones.py::test_listar_exportaciones PASSED            [ 86%]
-tests/test_exportaciones.py::test_descargar_archivo_exportacion PASSED   [ 90%]
-tests/test_gastos_crud.py::test_flujo_completo_gastos_crud PASSED        [ 95%]
+tests/test_api.py::test_health_check PASSED                              [  3%]
+tests/test_api.py::test_ocr_endpoint_dummy PASSED                        [  6%]
+tests/test_api.py::test_evaluar_gasto_laborable PASSED                   [ 10%]
+tests/test_api.py::test_evaluar_gasto_multa PASSED                       [ 13%]
+tests/test_api.py::test_poblar_datos_demo_endpoint PASSED                [ 17%]
+tests/test_auth.py::test_login_gestora_exitoso PASSED                    [ 20%]
+tests/test_auth.py::test_login_credenciales_invalidas PASSED             [ 24%]
+tests/test_auth.py::test_login_usuario_pausado PASSED                    [ 27%]
+tests/test_auth.py::test_verificar_codigo_invitacion_valido PASSED       [ 31%]
+tests/test_auth.py::test_verificar_codigo_invitacion_invalido PASSED     [ 34%]
+tests/test_auth.py::test_registro_nuevo_autonomo PASSED                  [ 37%]
+tests/test_esquema.py::test_tablas_iguales_a_las_del_diagrama_relacional PASSED [ 41%]
+tests/test_esquema.py::test_datos_de_prueba_cumplen_las_claves_ajenas PASSED [ 44%]
+tests/test_esquema.py::test_se_rechaza_una_categoria_inexistente PASSED  [ 48%]
+tests/test_esquema.py::test_el_script_sql_esta_al_dia PASSED             [ 51%]
+tests/test_esquema.py::test_combustible_deduce_el_irpf_entero_y_la_mitad_del_iva PASSED [ 55%]
+tests/test_exportaciones.py::test_crear_exportacion_csv PASSED           [ 58%]
+tests/test_exportaciones.py::test_crear_exportacion_json PASSED          [ 62%]
+tests/test_exportaciones.py::test_listar_exportaciones PASSED            [ 65%]
+tests/test_exportaciones.py::test_descargar_archivo_exportacion PASSED   [ 68%]
+tests/test_gastos_crud.py::test_flujo_completo_gastos_crud PASSED        [ 72%]
+tests/test_modelo_revisado.py::test_las_claves_naturales_son_la_clave_primaria PASSED [ 75%]
+tests/test_modelo_revisado.py::test_una_asesoria_puede_tener_varios_telefonos PASSED [ 79%]
+tests/test_modelo_revisado.py::test_un_autonomo_puede_tener_empleados PASSED [ 82%]
+tests/test_modelo_revisado.py::test_una_factura_guarda_sus_lineas PASSED [ 86%]
+tests/test_modelo_revisado.py::test_las_lineas_deben_sumar_la_base_imponible PASSED [ 89%]
+tests/test_modelo_revisado.py::test_la_exportacion_calcula_trimestre_y_anio PASSED [ 93%]
+tests/test_modelo_revisado.py::test_el_email_es_unico_en_la_propia_tabla_y_el_script_trae_la_vista PASSED [ 96%]
 tests/test_models.py::test_creacion_completa_modelo_relacional PASSED    [100%]
 
 ============================== warnings summary ===============================
@@ -38,4 +45,4 @@ tests/test_models.py::test_creacion_completa_modelo_relacional PASSED    [100%]
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 22 passed, 1 warning in 9.52s ========================
+======================= 29 passed, 1 warning in 19.65s ========================
